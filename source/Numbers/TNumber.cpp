@@ -5,6 +5,7 @@
 ///                                                                           
 /// SPDX-License-Identifier: GPL-3.0-or-later                                 
 ///                                                                           
+#include <Langulus/Text.hpp>
 #include <Langulus/MetaOf.hpp>
 #include <Langulus/Math/Export.hpp>
 #include <Langulus/Numbers/TAngle.hpp>
