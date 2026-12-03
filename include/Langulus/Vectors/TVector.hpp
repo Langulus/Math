@@ -769,7 +769,7 @@ namespace Langulus::Axes
 
    /// Canonical backward vector, towards the human device, in negative Z     
    template<CT::Number T = Real>
-   constexpr auto Backward = -Z<T>;
+   constexpr TVector<T, 4> Backward {-Z<T>};
 
    /// Canonical up vector, pointing from the ground up, in positive Y        
    template<CT::Number T = Real>
@@ -777,7 +777,7 @@ namespace Langulus::Axes
 
    /// Canonical down vector, pointing in gravity's direction, in negative Y  
    template<CT::Number T = Real>
-   constexpr auto Down = -Y<T>;
+   constexpr TVector<T, 4> Down {-Y<T>};
 
    /// Canonical right vector, pointing to right hand, in positive X          
    template<CT::Number T = Real>
@@ -785,7 +785,7 @@ namespace Langulus::Axes
 
    /// Canonical left vector, pointing to left hand, in negative X            
    template<CT::Number T = Real>
-   constexpr auto Left = -X<T>;
+   constexpr TVector<T, 4> Left {-X<T>};
 }
 
 namespace Langulus::CTTI
@@ -793,61 +793,61 @@ namespace Langulus::CTTI
    /// 4-component constants                                                  
    template<CT::Number T, int DEFAULT>
    struct DefineConstant<Math::TVector<T, 4, DEFAULT>> : Types<
-      NamedValue<Axes::X<T>, "Axes::X", "Cardinal X axis">,
-      NamedValue<Axes::Y<T>, "Axes::Y", "Cardinal Y axis">,
-      NamedValue<Axes::Z<T>, "Axes::Z", "Cardinal Z axis">,
-      NamedValue<Axes::W<T>, "Axes::W", "Cardinal W axis">,
+      NamedValue<Axes::X<T>, Literal {"Axes::X"} + SuffixOf<T>(), "Cardinal X axis">,
+      NamedValue<Axes::Y<T>, Literal {"Axes::Y"} + SuffixOf<T>(), "Cardinal Y axis">,
+      NamedValue<Axes::Z<T>, Literal {"Axes::Z"} + SuffixOf<T>(), "Cardinal Z axis">,
+      NamedValue<Axes::W<T>, Literal {"Axes::W"} + SuffixOf<T>(), "Cardinal W axis">,
 
-      NamedValue<Axes::Forward<T>,  "Cardinal::Forward",    "Cardinal forward direction">,
-      NamedValue<Axes::Backward<T>, "Cardinal::Backward",   "Cardinal backward direction">,
-      NamedValue<Axes::Up<T>,       "Cardinal::Up",         "Cardinal upward direction">,
-      NamedValue<Axes::Down<T>,     "Cardinal::Down",       "Cardinal downward direction">,
-      NamedValue<Axes::Right<T>,    "Cardinal::Right",      "Cardinal right direction">,
-      NamedValue<Axes::Left<T>,     "Cardinal::Left",       "Cardinal left direction">,
+      NamedValue<Axes::Forward<T>,  Literal {"Cardinal::Forward"} + SuffixOf<T>(),  "Cardinal forward direction">,
+      NamedValue<Axes::Backward<T>, Literal {"Cardinal::Backward"} + SuffixOf<T>(), "Cardinal backward direction">,
+      NamedValue<Axes::Up<T>,       Literal {"Cardinal::Up"} + SuffixOf<T>(),       "Cardinal upward direction">,
+      NamedValue<Axes::Down<T>,     Literal {"Cardinal::Down"} + SuffixOf<T>(),     "Cardinal downward direction">,
+      NamedValue<Axes::Right<T>,    Literal {"Cardinal::Right"} + SuffixOf<T>(),    "Cardinal right direction">,
+      NamedValue<Axes::Left<T>,     Literal {"Cardinal::Left"} + SuffixOf<T>(),     "Cardinal left direction">,
 
-      NamedValue<Axes::Origin<T>,   "Origin",               "A canonical zero vector">
+      NamedValue<Axes::Origin<T>,   Literal {"Origin"} + SuffixOf<T>(),             "A canonical zero vector">
    > {};
 
    /// 3-component constants                                                  
    template<CT::Number T, int DEFAULT>
    struct DefineConstant<Math::TVector<T, 3, DEFAULT>> : Types<
-      NamedValue<Axes::X<T>, "Axes::X", "Cardinal X axis">,
-      NamedValue<Axes::Y<T>, "Axes::Y", "Cardinal Y axis">,
-      NamedValue<Axes::Z<T>, "Axes::Z", "Cardinal Z axis">,
+      NamedValue<Axes::X<T>, Literal {"Axes::X"} + SuffixOf<T>(), "Cardinal X axis">,
+      NamedValue<Axes::Y<T>, Literal {"Axes::Y"} + SuffixOf<T>(), "Cardinal Y axis">,
+      NamedValue<Axes::Z<T>, Literal {"Axes::Z"} + SuffixOf<T>(), "Cardinal Z axis">,
 
-      NamedValue<Axes::Forward<T>,  "Cardinal::Forward",    "Cardinal forward direction">,
-      NamedValue<Axes::Backward<T>, "Cardinal::Backward",   "Cardinal backward direction">,
-      NamedValue<Axes::Up<T>,       "Cardinal::Up",         "Cardinal upward direction">,
-      NamedValue<Axes::Down<T>,     "Cardinal::Down",       "Cardinal downward direction">,
-      NamedValue<Axes::Right<T>,    "Cardinal::Right",      "Cardinal right direction">,
-      NamedValue<Axes::Left<T>,     "Cardinal::Left",       "Cardinal left direction">,
+      NamedValue<Axes::Forward<T>,  Literal {"Cardinal::Forward"} + SuffixOf<T>(),  "Cardinal forward direction">,
+      NamedValue<Axes::Backward<T>, Literal {"Cardinal::Backward"} + SuffixOf<T>(), "Cardinal backward direction">,
+      NamedValue<Axes::Up<T>,       Literal {"Cardinal::Up"} + SuffixOf<T>(),       "Cardinal upward direction">,
+      NamedValue<Axes::Down<T>,     Literal {"Cardinal::Down"} + SuffixOf<T>(),     "Cardinal downward direction">,
+      NamedValue<Axes::Right<T>,    Literal {"Cardinal::Right"} + SuffixOf<T>(),    "Cardinal right direction">,
+      NamedValue<Axes::Left<T>,     Literal {"Cardinal::Left"} + SuffixOf<T>(),     "Cardinal left direction">,
 
-      NamedValue<Axes::Origin<T>,   "Origin",               "A canonical zero vector">
+      NamedValue<Axes::Origin<T>,   Literal {"Origin"} + SuffixOf<T>(),             "A canonical zero vector">
    > {};
 
    /// 2-component constants                                                  
    template<CT::Number T, int DEFAULT>
    struct DefineConstant<Math::TVector<T, 2, DEFAULT>> : Types<
-      NamedValue<Axes::X<T>, "Axes::X", "Cardinal X axis">,
-      NamedValue<Axes::Y<T>, "Axes::Y", "Cardinal Y axis">,
+      NamedValue<Axes::X<T>, Literal {"Axes::X"} + SuffixOf<T>(), "Cardinal X axis">,
+      NamedValue<Axes::Y<T>, Literal {"Axes::Y"} + SuffixOf<T>(), "Cardinal Y axis">,
 
-      NamedValue<Axes::Up<T>,       "Cardinal::Up",    "Cardinal upward direction">,
-      NamedValue<Axes::Down<T>,     "Cardinal::Down",  "Cardinal downward direction">,
-      NamedValue<Axes::Right<T>,    "Cardinal::Right", "Cardinal right direction">,
-      NamedValue<Axes::Left<T>,     "Cardinal::Left",  "Cardinal left direction">,
+      NamedValue<Axes::Up<T>,       Literal {"Cardinal::Up"} + SuffixOf<T>(),     "Cardinal upward direction">,
+      NamedValue<Axes::Down<T>,     Literal {"Cardinal::Down"} + SuffixOf<T>(),   "Cardinal downward direction">,
+      NamedValue<Axes::Right<T>,    Literal {"Cardinal::Right"} + SuffixOf<T>(), "Cardinal right direction">,
+      NamedValue<Axes::Left<T>,     Literal {"Cardinal::Left"} + SuffixOf<T>(),  "Cardinal left direction">,
 
-      NamedValue<Axes::Origin<T>,   "Origin",          "A canonical zero vector">
+      NamedValue<Axes::Origin<T>,   Literal {"Origin"} + SuffixOf<T>(),          "A canonical zero vector">
    > {};
 
    /// 1-component constants                                                  
    template<CT::Number T, int DEFAULT>
    struct DefineConstant<Math::TVector<T, 1, DEFAULT>> : Types<
-      NamedValue<Axes::X<T>,        "Axes::X",         "Cardinal X axis">,
+      NamedValue<Axes::X<T>,        Literal {"Axes::X"} + SuffixOf<T>(),         "Cardinal X axis">,
 
-      NamedValue<Axes::Right<T>,    "Cardinal::Right", "Cardinal right direction">,
-      NamedValue<Axes::Left<T>,     "Cardinal::Left",  "Cardinal left direction">,
+      NamedValue<Axes::Right<T>,    Literal {"Cardinal::Right"} + SuffixOf<T>(), "Cardinal right direction">,
+      NamedValue<Axes::Left<T>,     Literal {"Cardinal::Left"} + SuffixOf<T>(),  "Cardinal left direction">,
 
-      NamedValue<Axes::Origin<T>,   "Origin",          "A canonical zero vector">
+      NamedValue<Axes::Origin<T>,   Literal {"Origin"} + SuffixOf<T>(),          "A canonical zero vector">
    > {};
 }
 

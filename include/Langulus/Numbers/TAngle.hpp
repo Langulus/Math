@@ -275,10 +275,13 @@ namespace Langulus::Math
          }
          else static_assert(false, "Unsupported dimension");
 
-         // Write angle suffix if degrees                               
-         // Radians have no suffix by default                           
+         --offset;
+
+         // Distinguish non-default radians from degrees of the default type.
          if constexpr (CT::Degrees<T>)
             name[offset++] = 'd';
+         else if constexpr (SuffixOf<T>() != "")
+            name[offset++] = 'r';
 
          // Write type suffix                                           
          for (auto i : SuffixOf<T>())

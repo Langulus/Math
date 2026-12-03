@@ -49,5 +49,10 @@ target_compile_definitions(LangulusMath
 
 if(LANGULUS_OPTION_TESTING)
    enable_testing()
+   #todo add this to the main test
+   add_langulus_test(LangulusMathReflectionTest
+      SOURCES test/TestReflection.cpp
+      LIBRARIES LangulusMath
+   )
    #add_subdirectory(test)
 endif()
