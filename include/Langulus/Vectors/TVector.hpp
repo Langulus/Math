@@ -352,7 +352,7 @@ namespace Langulus::Math
          ::std::array<char, defaultClassName.size() + 1> name {};
          ::std::size_t offset {};
 
-         if constexpr (S > 4) {
+         if constexpr (S > 4 or DEFAULT != 0) {
             for (auto i : defaultClassName)
                name[offset++] = i;
             return name;

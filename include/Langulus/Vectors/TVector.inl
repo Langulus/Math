@@ -18,6 +18,10 @@ namespace Langulus::Math
    /// Default vector constructor - initialize components to Default          
    TEMPLATE() LANGULUS(INLINED)
    constexpr TME()::TVector() noexcept {
+      if constexpr (DEFAULT != 0) {
+         for (auto& component : this->all)
+            component = Default;
+      }
       /*if constexpr (S > 1) {
          static_assert(CT::Vector<TVector>,
             "Vectors should match CT::Vector, if their size is larger than 1");
