@@ -176,7 +176,7 @@ namespace Langulus::Math
       using CTTI_Named     = Yes<GenerateToken()>;
       using CTTI_POD       = Maybe<CT::POD<T>>;
       using CTTI_Nullable  = No;
-      using CTTI_Vector    = No;
+      //using CTTI_Vector    = No;
       using CTTI_Array     = Yes<MemberCount>;
       using CTTI_Bases     = Types<
          MatrixOfSize<COLS, ROWS>,

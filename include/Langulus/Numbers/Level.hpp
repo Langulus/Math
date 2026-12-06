@@ -198,10 +198,7 @@ namespace Langulus::Math
          NamedValue<Neutron,  "Level::Neutron",    "A canonical neutron level">,
          NamedValue<Quark,    "Level::Quark",      "A canonical quark level">,
          NamedValue<Neutrino, "Level::Neutrino",   "A canonical neutrino level">,
-         NamedValue<Planck,   "Level::Planck",     "A canonical Planck level">,
-         NamedValue<Max,      "Level::Max",        "The biggest possible level">,
-         NamedValue<Min,      "Level::Min",        "The smallest possible level">,
-         NamedValue<Default,  "Level::Default",    "The default level">
+         NamedValue<Planck,   "Level::Planck",     "A canonical Planck level">
       >;
    };
 }

@@ -1,10 +1,16 @@
-file(GLOB_RECURSE
-	LANGULUS_MATH_TEST_SOURCES 
-	LIST_DIRECTORIES FALSE CONFIGURE_DEPENDS
-	*.cpp
-)
-
 add_langulus_test(LangulusMathTest
-	SOURCES		${LANGULUS_MATH_TEST_SOURCES}
-	LIBRARIES	LangulusMath
+   SOURCES     Common.cpp
+               TestColors.cpp
+               TestConstructors.cpp
+               TestFlow.cpp
+               TestFunctions.cpp
+               TestMatrices.cpp
+               TestQuaternions.cpp
+               TestRanges.cpp
+               TestRangeTypeCorrectness.cpp
+               TestReflection.cpp
+               TestRTTI.cpp
+               TestVectors.cpp
+               TestVectorTypeCorrectness.cpp
+   LIBRARIES   LangulusMath
 )

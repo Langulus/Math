@@ -17,6 +17,8 @@
 #include "Verbs/Move.inl"
 
 #include <Langulus/Annies/Functional/Compare.hpp>
+#include <Langulus/Annies/Functional/Convert.hpp>
+#include <Langulus/Annies/Functional/Insert.hpp>
 
 namespace Langulus::Math
 {
@@ -24,52 +26,52 @@ namespace Langulus::Math
 
    /// Register tags                                                        
    void RegisterTags() {
-      (void) MetaOf<Tags::X>();
-      (void) MetaOf<Tags::Y>();
-      (void) MetaOf<Tags::Z>();
-      (void) MetaOf<Tags::W>();
-             
-      (void) MetaOf<Tags::U>();
-      (void) MetaOf<Tags::V>();
-      (void) MetaOf<Tags::S>();
-      (void) MetaOf<Tags::T>();
-             
-      (void) MetaOf<Tags::R>();
-      (void) MetaOf<Tags::G>();
-      (void) MetaOf<Tags::B>();
-      (void) MetaOf<Tags::A>();
-      (void) MetaOf<Tags::D>();
-             
-      (void) MetaOf<Tags::Transform>();
-      (void) MetaOf<Tags::View>();
-      (void) MetaOf<Tags::Projection>();
-      (void) MetaOf<Tags::Solid>();
-      (void) MetaOf<Tags::Pickable>();
-      (void) MetaOf<Tags::Signed>();
-      (void) MetaOf<Tags::Bilateral>();
-      (void) MetaOf<Tags::Static>();
-      (void) MetaOf<Tags::Boundness>();
-      (void) MetaOf<Tags::Relative>();
-      (void) MetaOf<Tags::Place>();
-      (void) MetaOf<Tags::Size>();
-      (void) MetaOf<Tags::Aim>();
-      (void) MetaOf<Tags::Velocity>();
-      (void) MetaOf<Tags::Acceleration>();
-      (void) MetaOf<Tags::Sampler>();
-      (void) MetaOf<Tags::Level>();
-      (void) MetaOf<Tags::Interpolator>();
-      (void) MetaOf<Tags::Perspective>();
+      (void) MetaTagOf<Tags::X>();
+      (void) MetaTagOf<Tags::Y>();
+      (void) MetaTagOf<Tags::Z>();
+      (void) MetaTagOf<Tags::W>();
+      
+      (void) MetaTagOf<Tags::U>();
+      (void) MetaTagOf<Tags::V>();
+      (void) MetaTagOf<Tags::S>();
+      (void) MetaTagOf<Tags::T>();
+      
+      (void) MetaTagOf<Tags::R>();
+      (void) MetaTagOf<Tags::G>();
+      (void) MetaTagOf<Tags::B>();
+      (void) MetaTagOf<Tags::A>();
+      (void) MetaTagOf<Tags::D>();
+      
+      (void) MetaTagOf<Tags::Transform>();
+      (void) MetaTagOf<Tags::View>();
+      (void) MetaTagOf<Tags::Projection>();
+      (void) MetaTagOf<Tags::Solid>();
+      (void) MetaTagOf<Tags::Pickable>();
+      (void) MetaTagOf<Tags::Signed>();
+      (void) MetaTagOf<Tags::Bilateral>();
+      (void) MetaTagOf<Tags::Static>();
+      (void) MetaTagOf<Tags::Boundness>();
+      (void) MetaTagOf<Tags::Relative>();
+      (void) MetaTagOf<Tags::Place>();
+      (void) MetaTagOf<Tags::Size>();
+      (void) MetaTagOf<Tags::Aim>();
+      (void) MetaTagOf<Tags::Velocity>();
+      (void) MetaTagOf<Tags::Acceleration>();
+      (void) MetaTagOf<Tags::Sampler>();
+      (void) MetaTagOf<Tags::Level>();
+      (void) MetaTagOf<Tags::Interpolator>();
+      (void) MetaTagOf<Tags::Perspective>();
    }
 
    /// Register verbs                                                         
    void RegisterVerbs() {
-      (void) MetaOf<Verbs::Exponent>();
-      (void) MetaOf<Verbs::Multiply>();
-      (void) MetaOf<Verbs::Modulate>();
-      (void) MetaOf<Verbs::Randomize>();
-      (void) MetaOf<Verbs::Add>();
-      (void) MetaOf<Verbs::Lerp>();
-      (void) MetaOf<Verbs::Cerp>();
-      (void) MetaOf<Verbs::Move>();
+      (void) MetaVerbOf<Verbs::Exponent>();
+      (void) MetaVerbOf<Verbs::Multiply>();
+      (void) MetaVerbOf<Verbs::Modulate>();
+      (void) MetaVerbOf<Verbs::Randomize>();
+      (void) MetaVerbOf<Verbs::Add>();
+      (void) MetaVerbOf<Verbs::Lerp>();
+      (void) MetaVerbOf<Verbs::Cerp>();
+      (void) MetaVerbOf<Verbs::Move>();
    }
 }

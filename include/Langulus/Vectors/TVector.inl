@@ -214,18 +214,40 @@ namespace Langulus::Math
       return Abandon(result);
    }*/
 
-   /// Stringify vector for debugging                                         
-   /*TEMPLATE() LANGULUS(INLINED)
-   TME()::operator Annies::Text() const {
-      return Serialize<Annies::Text, TVector>();
+#ifdef LANGULUS_TEXT_INCLUDED
+   /// Write the body of the vector (reused in vector specializations)     
+   ///   @return the resulting body                                        
+   TEMPLATE() template<class SELF>
+   TME()::operator Annies::Text (this SELF const& self) {
+      Annies::Text result;
+      constexpr bool SCOPED = S > 1 or not Same<TVector, SELF>;
+      if constexpr (SCOPED) {
+         result += MetaDataOf<SELF>();
+         result += Serial::OpenScope.Token;
+      }
+
+      bool first = true;
+      for (auto& v : self) {
+         if (not first)
+            result += Serial::And.Token;
+         first = false;
+         result += v;
+      }
+
+      if constexpr (SCOPED)
+         result += Serial::CloseScope.Token;
+      return result;
    }
+#endif
 
-   /// Serialize vector as code                                               
-   TEMPLATE() LANGULUS(INLINED)
-   TME()::operator Flow::Code() const {
-      return Serialize<Flow::Code, TVector>();
-   }*/
-
+#ifdef LANGULUS_CODE_INCLUDED
+   /// Write the body of the vector (reused in vector specializations)     
+   ///   @return the resulting body                                        
+   TEMPLATE() template<class SELF>
+   TME()::operator Flow::Code (this SELF const& self) {
+      return self.operator Annies::Text();
+   }
+#endif
 
    ///                                                                        
    ///   Access                                                               

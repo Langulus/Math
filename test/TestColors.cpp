@@ -5,12 +5,11 @@
 ///                                                                           
 /// SPDX-License-Identifier: GPL-3.0-or-later                                 
 ///                                                                           
-#include <Langulus/Math/Color.hpp>
 #include "Common.hpp"
+#include <Langulus/Math/Color.hpp>
 
 
-TEMPLATE_TEST_CASE("Colors", "[color]",
-   RGB24,
+TEST_CASE_TEMPLATE("Colors", TestType, RGB24,
    RGBA32,
    RGB96,
    RGBA128
@@ -297,45 +296,45 @@ TEMPLATE_TEST_CASE("Colors", "[color]",
          }
          else if constexpr (C == 2) {
             const auto serialized = static_cast<Text>(x);
-            const auto required = MetaDataOf<T>() + (T::IsReal ? "(0, ~0.02)"_text : "(0, 5)"_text);
+            const auto required = MetaDataOf<T>() + (T::IsReal ? "(0, ~0.02)"_txt : "(0, 5)"_txt);
             REQUIRE(serialized == required);
          }
          else if constexpr (C == 3) {
             const auto serialized = static_cast<Text>(x);
-            const auto required = MetaDataOf<T>() + (T::IsReal ? "(0, ~0.02, ~0.05)"_text : "(0, 5, 12)"_text);
+            const auto required = MetaDataOf<T>() + (T::IsReal ? "(0, ~0.02, ~0.05)"_txt : "(0, 5, 12)"_txt);
             REQUIRE(serialized == required);
          }
          else if constexpr (C == 4) {
             const auto serialized = static_cast<Text>(x);
-            const auto required = MetaDataOf<T>() + (T::IsReal ? "(0, ~0.02, ~0.05, ~0)"_text : "(0, 5, 12, 1)"_text);
+            const auto required = MetaDataOf<T>() + (T::IsReal ? "(0, ~0.02, ~0.05, ~0)"_txt : "(0, 5, 12, 1)"_txt);
             REQUIRE(serialized == required);
          }
       }
 
       WHEN("Serialized as code") {
          if constexpr (C == 1) {
-            const auto serialized = static_cast<Code>(x);
+            const auto serialized = SerializeCode(x);
             REQUIRE(serialized == "0");
          }
          else if constexpr (C == 2) {
-            const auto serialized = static_cast<Code>(x);
-            const Code required = MetaDataOf<T>() + (T::IsReal ? "(0, 0.019607844)"_text : "(0, 5)"_text);
+            const auto serialized = SerializeCode(x);
+            const Code required = MetaDataOf<T>() + (T::IsReal ? "(0, 0.019607844)"_txt : "(0, 5)"_txt);
             REQUIRE(serialized == required);
          }
          else if constexpr (C == 3) {
-            const auto serialized = static_cast<Code>(x);
-            const Code required = MetaDataOf<T>() + (T::IsReal ? "(0, 0.019607844, 0.047058824)"_text : "(0, 5, 12)"_text);
+            const auto serialized = SerializeCode(x);
+            const Code required = MetaDataOf<T>() + (T::IsReal ? "(0, 0.019607844, 0.047058824)"_txt : "(0, 5, 12)"_txt);
             REQUIRE(serialized == required);
          }
          else if constexpr (C == 4) {
-            const auto serialized = static_cast<Code>(x);
-            const Code required = MetaDataOf<T>() + (T::IsReal ? "(0, 0.019607844, 0.047058824, 0.003921569)"_text : "(0, 5, 12, 1)"_text);
+            const auto serialized = SerializeCode(x);
+            const Code required = MetaDataOf<T>() + (T::IsReal ? "(0, 0.019607844, 0.047058824, 0.003921569)"_txt : "(0, 5, 12, 1)"_txt);
             REQUIRE(serialized == required);
          }
       }
    }
 
-   if constexpr (CT::Float<E>) {
+   if constexpr (CT::Real<E>) {
       GIVEN("A preinitialized float color") {
          T x {E {0.0f}, E {5.00001f}, E {-12.532f}, E {6666.1f}};
 
@@ -352,35 +351,35 @@ TEMPLATE_TEST_CASE("Colors", "[color]",
                REQUIRE(serialized == "0");
             }
             else if constexpr (C == 2) {
-               const auto required = MetaDataOf<T>() + "(0, ~5)"_text;
+               const auto required = MetaDataOf<T>() + "(0, ~5)"_txt;
                REQUIRE(serialized == required);
             }
             else if constexpr (C == 3) {
-               const auto required = MetaDataOf<T>() + "(0, ~5, 0)"_text;
+               const auto required = MetaDataOf<T>() + "(0, ~5, 0)"_txt;
                REQUIRE(serialized == required);
             }
             else if constexpr (C == 4) {
-               const auto required = MetaDataOf<T>() + "(0, ~5, 0, 6666.1)"_text;
+               const auto required = MetaDataOf<T>() + "(0, ~5, 0, 6666.1)"_txt;
                REQUIRE(serialized == required);
             }
          }
 
          WHEN("Serialized as code") {
-            const auto serialized = static_cast<Code>(x);
+            const auto serialized = SerializeCode(x);
 
             if constexpr (C == 1) {
                REQUIRE(serialized == "0");
             }
             else if constexpr (C == 2) {
-               const Code required = MetaDataOf<T>() + "(0, 5.00001)"_text;
+               const Code required = MetaDataOf<T>() + "(0, 5.00001)"_txt;
                REQUIRE(serialized == required);
             }
             else if constexpr (C == 3) {
-               const Code required = MetaDataOf<T>() + "(0, 5.00001, 0)"_text;
+               const Code required = MetaDataOf<T>() + "(0, 5.00001, 0)"_txt;
                REQUIRE(serialized == required);
             }
             else if constexpr (C == 4) {
-               const Code required = MetaDataOf<T>() + "(0, 5.00001, 0, 6666.1)"_text;
+               const Code required = MetaDataOf<T>() + "(0, 5.00001, 0, 6666.1)"_txt;
                REQUIRE(serialized == required);
             }
          }
@@ -431,8 +430,7 @@ TEMPLATE_TEST_CASE("Colors", "[color]",
    }
 }
 
-TEMPLATE_TEST_CASE("Testing color saturation arithmetic", "[color]",
-   RGB24,
+TEST_CASE_TEMPLATE("Testing color saturation arithmetic", TestType, RGB24,
    RGBA32
 ) {
    using T = TestType;

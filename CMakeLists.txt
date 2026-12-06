@@ -54,5 +54,5 @@ if(LANGULUS_OPTION_TESTING)
       SOURCES test/TestReflection.cpp
       LIBRARIES LangulusMath
    )
-   #add_subdirectory(test)
+   add_subdirectory(test)
 endif()

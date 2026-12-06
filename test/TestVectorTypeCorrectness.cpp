@@ -5,412 +5,97 @@
 ///                                                                           
 /// SPDX-License-Identifier: GPL-3.0-or-later                                 
 ///                                                                           
-#include <Langulus/Math/Vector.hpp>
 #include "Common.hpp"
+#include <Langulus/Math/Vector.hpp>
 
 
-TEMPLATE_TEST_CASE("Vector interpretation", "[metadata]", 
-	Vec2u8, Vec2u16, Vec2u32, Vec2u64, 
-	Vec2i8, Vec2i16, Vec2i32, Vec2i64, 
-	Vec2f, Vec2d
-) {
-	GIVEN("A 2D vector") {
-		auto meta = MetaOf<TestType>();
-		REQUIRE(meta);
+TEST_CASE_TEMPLATE("Vector interpretation", T, ALL_TYPES) {
+   auto checkOverlap = []<class L, class R, size_t Expected> {
+      static_assert(LglsOverlapExtents(Fake<L>(), Fake<R>()) == Expected);
+      static_assert(LglsOverlapExtents(Fake<R>(), Fake<L>()) == Expected);
+   };
 
-		WHEN("Interpreted as number") {
-			REQUIRE(		meta->template CastsTo<A::Number>( ));
-			REQUIRE(not meta->template CastsTo<A::Number>(1));
-			REQUIRE(		meta->template CastsTo<A::Number>(2));
-			REQUIRE(not meta->template CastsTo<A::Number>(3));
-			REQUIRE(not meta->template CastsTo<A::Number>(4));
-		}
-	}
-}
+   GIVEN("A vector") {
+      static_assert(not CT::Fundamental<Byte>);
+      static_assert(Exact<Lossless<T, Byte>, Byte>);
+      static_assert(Exact<Lossless<Byte, T>, Byte>);
+      LglsLamb(checkOverlap, T,    T,    1);
+      LglsLamb(checkOverlap, T,    T[1], 1);
+      LglsLamb(checkOverlap, T,    T[2], 2);
+      LglsLamb(checkOverlap, T,    T[4], 4);
+      LglsLamb(checkOverlap, T[1], T[1], 1);
+      LglsLamb(checkOverlap, T[1], T[2], 2);
+      LglsLamb(checkOverlap, T[1], T[4], 4);
+      LglsLamb(checkOverlap, T[2], T[2], 2);
+      LglsLamb(checkOverlap, T[2], T[4], 2);
+      LglsLamb(checkOverlap, T[4], T[4], 4);
 
-TEMPLATE_TEST_CASE("Padding and alignment checks", "[sizes]", ALL_TYPES) {
-	using T = TestType;
+      WHEN("Interpreted as number") {
+         Values<1,2,3,4,7>::ForEach([]<int S> {
+            CAPTURE(S);
+            auto meta = MetaOf<TVec<T, S>>();
+            REQUIRE(meta);
+            const auto number = MetaDataOf<AbstractNumber>();
+            const auto scalar = MetaDataOf<T>();
+            CHECK(meta.CastsTo(number) == (S == 1));
+            CHECK(              meta.CastsTo(number, S));
+            CHECK(meta.CastsTo(number, 1) == (S == 1));
+            CHECK(meta.CastsTo(number, 2) == (S == 2));
+            CHECK(meta.CastsTo(number, 3) == (S == 3));
+            CHECK(meta.CastsTo(number, 4) == (S == 4));
+            CHECK(meta.CastsTo(scalar, S, true));
+            CHECK_FALSE(meta.CastsTo(scalar, S + 1, true));
+            CHECK(MetaDataOf<const TVec<T, S>>().CastsTo(number, S));
+         });
+      }
 
-	REQUIRE(sizeof(TVec<T, 1>) == sizeof(T) * 1);
-	REQUIRE(sizeof(TVec<T, 2>) == sizeof(T) * 2);
-	REQUIRE(sizeof(TVec<T, 3>) == sizeof(T) * 3);
-	REQUIRE(sizeof(TVec<T, 4>) == sizeof(T) * 4);
+      Values<1,2,3,4,7>::ForEach([&]<int S> {
+         using V = TVec<T, S>;
+         static_assert(V::CTTI_ContiguousLayout());
+         static_assert(sizeof(V) == sizeof(T) * S);
+         static_assert(sizeof(V[12]) == sizeof(T) * S * 12);
+         static_assert(not CT::BoundedArray<V>);
+         static_assert(CT::Array<V> == (S > 1));
+         static_assert(ExtentOf<V> == S);
+         static_assert(ExtentOf<V[12]> == 12);
+         static_assert(AllExtentsOf<V[8][4]> == 32*S);
 
-	REQUIRE(sizeof(TVec<T, 1>[12]) == sizeof(TVec<T, 4>[3]));
-	REQUIRE(sizeof(TVec<T, 1>[12]) == sizeof(TVec<T, 3>[4]));
-	REQUIRE(sizeof(TVec<T, 1>[12]) == sizeof(TVec<T, 2>[6]));
-	REQUIRE(sizeof(TVec<T, 2>[12]) == sizeof(TVec<T, 3>[8]));
-	REQUIRE(sizeof(TVec<T, 2>[12]) == sizeof(TVec<T, 4>[6]));
-	REQUIRE(sizeof(TVec<T, 3>[ 8]) == sizeof(TVec<T, 4>[6]));
-}
+         {
+            LglsLamb(checkOverlap, T,     V,    S);
+            LglsLamb(checkOverlap, T[1],  V,    S);
+            LglsLamb(checkOverlap, T[2],  V,    2);
+            LglsLamb(checkOverlap, T[4],  V,    (S == 1 ? 4 : S < 4 ? S : 4));
+            LglsLamb(checkOverlap, T[20], V,    (S == 1 ? 20 : S));
+            LglsLamb(checkOverlap, T,     V[2], 2*S);
+            LglsLamb(checkOverlap, T[1],  V[2], 2*S);
+            LglsLamb(checkOverlap, T[2],  V[2], 2);
+            LglsLamb(checkOverlap, T[4],  V[2], (S < 2 ? 2*S : 4));
 
-TEST_CASE("ExtentOf checks", "[ExtentOf]") {
-   using T = float;
+            Values<1,2,3,4,7>::ForEach([&]<int S2> {
+               using V2 = TVec<T, S2>;
+               constexpr int overlap = S == 1 ? S2 : S2 == 1 ? S : S < S2 ? S : S2;
+               constexpr int arrayOverlap = S2 == 1 ? 2*S : 2*S < S2 ? 2*S : S2;
+               LglsLamb(checkOverlap, V,    V2,    overlap);
+               LglsLamb(checkOverlap, V[2], V2,    arrayOverlap);
+               LglsLamb(checkOverlap, V[2], V2[2], 2*(S < S2 ? S : S2));
+               static_assert(Exact<LosslessVector<V, V2>, TVec<T, overlap>>);
+            });
+         }
 
-   static_assert(ExtentOf<TVec<T, 1>> == 1);
-   static_assert(ExtentOf<TVec<T, 2>> == 2);
-   static_assert(ExtentOf<TVec<T, 3>> == 3);
-   static_assert(ExtentOf<TVec<T, 4>> == 4);
-
-   static_assert(ExtentOf<TVec<T, 1>[12]> == 12);
-   static_assert(ExtentOf<TVec<T, 1>[12]> == 12);
-   static_assert(ExtentOf<TVec<T, 1>[12]> == 12);
-   static_assert(ExtentOf<TVec<T, 2>[12]> == 24);
-   static_assert(ExtentOf<TVec<T, 2>[12]> == 24);
-   static_assert(ExtentOf<TVec<T, 3>[ 8]> == 24);
-}
-
-TEST_CASE("LglsOverlapExtents checks", "[LglsOverlapExtents]") {
-   int scalar {};
-   int scalarArray[1] {};
-   int smallArray[2] {};
-   int bigArray[4] {};
-
-   TVec<int, 1> v1;
-   TVec<int, 2> v2;
-   TVec<int, 4> v4;
-
-   TVec<int, 1> v1x2[2];
-   TVec<int, 2> v2x2[2];
-   TVec<int, 4> v4x2[2];
-
-   static_assert(OverlapCounts<decltype(scalar),      decltype(scalar)     >() == 1);
-   static_assert(OverlapCounts<decltype(scalar),      decltype(scalarArray)>() == 1);
-   static_assert(OverlapCounts<decltype(scalar),      decltype(smallArray) >() == 2);
-   static_assert(OverlapCounts<decltype(scalar),      decltype(bigArray)   >() == 4);
-   static_assert(OverlapCounts<decltype(scalar),      decltype(v1)         >() == 1);
-   static_assert(OverlapCounts<decltype(scalar),      decltype(v2)         >() == 2);
-   static_assert(OverlapCounts<decltype(scalar),      decltype(v4)         >() == 4);
-   static_assert(OverlapCounts<decltype(scalar),      decltype(v1x2)       >() == 1*2);
-   static_assert(OverlapCounts<decltype(scalar),      decltype(v2x2)       >() == 2*2);
-   static_assert(OverlapCounts<decltype(scalar),      decltype(v4x2)       >() == 4*2);
-
-   static_assert(OverlapCounts<decltype(scalarArray), decltype(scalar)     >() == 1);
-   static_assert(OverlapCounts<decltype(scalarArray), decltype(scalarArray)>() == 1);
-   static_assert(OverlapCounts<decltype(scalarArray), decltype(smallArray) >() == 2);
-   static_assert(OverlapCounts<decltype(scalarArray), decltype(bigArray)   >() == 4);
-   static_assert(OverlapCounts<decltype(scalarArray), decltype(v1)         >() == 1);
-   static_assert(OverlapCounts<decltype(scalarArray), decltype(v2)         >() == 2);
-   static_assert(OverlapCounts<decltype(scalarArray), decltype(v4)         >() == 4);
-   static_assert(OverlapCounts<decltype(scalarArray), decltype(v1x2)       >() == 1*2);
-   static_assert(OverlapCounts<decltype(scalarArray), decltype(v2x2)       >() == 2*2);
-   static_assert(OverlapCounts<decltype(scalarArray), decltype(v4x2)       >() == 4*2);
-
-   static_assert(OverlapCounts<decltype(smallArray),  decltype(scalar)     >() == 2);
-   static_assert(OverlapCounts<decltype(smallArray),  decltype(scalarArray)>() == 2);
-   static_assert(OverlapCounts<decltype(smallArray),  decltype(smallArray) >() == 2);
-   static_assert(OverlapCounts<decltype(smallArray),  decltype(bigArray)   >() == 2);
-   static_assert(OverlapCounts<decltype(smallArray),  decltype(v1)         >() == 2);
-   static_assert(OverlapCounts<decltype(smallArray),  decltype(v2)         >() == 2);
-   static_assert(OverlapCounts<decltype(smallArray),  decltype(v4)         >() == 2);
-   static_assert(OverlapCounts<decltype(smallArray),  decltype(v1x2)       >() == 2);
-   static_assert(OverlapCounts<decltype(smallArray),  decltype(v2x2)       >() == 2);
-   static_assert(OverlapCounts<decltype(smallArray),  decltype(v4x2)       >() == 2);
-
-   static_assert(OverlapCounts<decltype(bigArray),    decltype(scalar)     >() == 4);
-   static_assert(OverlapCounts<decltype(bigArray),    decltype(scalarArray)>() == 4);
-   static_assert(OverlapCounts<decltype(bigArray),    decltype(smallArray) >() == 2);
-   static_assert(OverlapCounts<decltype(bigArray),    decltype(bigArray)   >() == 4);
-   static_assert(OverlapCounts<decltype(bigArray),    decltype(v1)         >() == 4);
-   static_assert(OverlapCounts<decltype(bigArray),    decltype(v2)         >() == 2);
-   static_assert(OverlapCounts<decltype(bigArray),    decltype(v4)         >() == 4);
-   static_assert(OverlapCounts<decltype(bigArray),    decltype(v1x2)       >() == 2);
-   static_assert(OverlapCounts<decltype(bigArray),    decltype(v2x2)       >() == 4);
-   static_assert(OverlapCounts<decltype(bigArray),    decltype(v4x2)       >() == 4);
-
-   static_assert(OverlapCounts<decltype(v1),          decltype(scalar)     >() == 1);
-   static_assert(OverlapCounts<decltype(v1),          decltype(scalarArray)>() == 1);
-   static_assert(OverlapCounts<decltype(v1),          decltype(smallArray) >() == 2);
-   static_assert(OverlapCounts<decltype(v1),          decltype(bigArray)   >() == 4);
-   static_assert(OverlapCounts<decltype(v1),          decltype(v1)         >() == 1);
-   static_assert(OverlapCounts<decltype(v1),          decltype(v2)         >() == 2);
-   static_assert(OverlapCounts<decltype(v1),          decltype(v4)         >() == 4);
-   static_assert(OverlapCounts<decltype(v1),          decltype(v1x2)       >() == 1*2);
-   static_assert(OverlapCounts<decltype(v1),          decltype(v2x2)       >() == 2*2);
-   static_assert(OverlapCounts<decltype(v1),          decltype(v4x2)       >() == 4*2);
-
-   static_assert(OverlapCounts<decltype(v2),          decltype(scalar)     >() == 2);
-   static_assert(OverlapCounts<decltype(v2),          decltype(scalarArray)>() == 2);
-   static_assert(OverlapCounts<decltype(v2),          decltype(smallArray) >() == 2);
-   static_assert(OverlapCounts<decltype(v2),          decltype(bigArray)   >() == 2);
-   static_assert(OverlapCounts<decltype(v2),          decltype(v1)         >() == 2);
-   static_assert(OverlapCounts<decltype(v2),          decltype(v2)         >() == 2);
-   static_assert(OverlapCounts<decltype(v2),          decltype(v4)         >() == 2);
-   static_assert(OverlapCounts<decltype(v2),          decltype(v1x2)       >() == 2);
-   static_assert(OverlapCounts<decltype(v2),          decltype(v2x2)       >() == 2);
-   static_assert(OverlapCounts<decltype(v2),          decltype(v4x2)       >() == 2);
-
-   static_assert(OverlapCounts<decltype(v4),          decltype(scalar)     >() == 4);
-   static_assert(OverlapCounts<decltype(v4),          decltype(scalarArray)>() == 4);
-   static_assert(OverlapCounts<decltype(v4),          decltype(smallArray) >() == 2);
-   static_assert(OverlapCounts<decltype(v4),          decltype(bigArray)   >() == 4);
-   static_assert(OverlapCounts<decltype(v4),          decltype(v1)         >() == 4);
-   static_assert(OverlapCounts<decltype(v4),          decltype(v2)         >() == 2);
-   static_assert(OverlapCounts<decltype(v4),          decltype(v4)         >() == 4);
-   static_assert(OverlapCounts<decltype(v4),          decltype(v1x2)       >() == 2);
-   static_assert(OverlapCounts<decltype(v4),          decltype(v2x2)       >() == 4);
-   static_assert(OverlapCounts<decltype(v4),          decltype(v4x2)       >() == 4);
-
-   static_assert(OverlapCounts<decltype(v1x2),        decltype(scalar)     >() == 2);
-   static_assert(OverlapCounts<decltype(v1x2),        decltype(scalarArray)>() == 2);
-   static_assert(OverlapCounts<decltype(v1x2),        decltype(smallArray) >() == 2);
-   static_assert(OverlapCounts<decltype(v1x2),        decltype(bigArray)   >() == 2);
-   static_assert(OverlapCounts<decltype(v1x2),        decltype(v1)         >() == 2);
-   static_assert(OverlapCounts<decltype(v1x2),        decltype(v2)         >() == 2);
-   static_assert(OverlapCounts<decltype(v1x2),        decltype(v4)         >() == 2);
-   static_assert(OverlapCounts<decltype(v1x2),        decltype(v1x2)       >() == 2);
-   static_assert(OverlapCounts<decltype(v1x2),        decltype(v2x2)       >() == 2);
-   static_assert(OverlapCounts<decltype(v1x2),        decltype(v4x2)       >() == 2);
-
-   static_assert(OverlapCounts<decltype(v2x2),        decltype(scalar)     >() == 4);
-   static_assert(OverlapCounts<decltype(v2x2),        decltype(scalarArray)>() == 4);
-   static_assert(OverlapCounts<decltype(v2x2),        decltype(smallArray) >() == 2);
-   static_assert(OverlapCounts<decltype(v2x2),        decltype(bigArray)   >() == 4);
-   static_assert(OverlapCounts<decltype(v2x2),        decltype(v1)         >() == 4);
-   static_assert(OverlapCounts<decltype(v2x2),        decltype(v2)         >() == 2);
-   static_assert(OverlapCounts<decltype(v2x2),        decltype(v4)         >() == 4);
-   static_assert(OverlapCounts<decltype(v2x2),        decltype(v1x2)       >() == 2);
-   static_assert(OverlapCounts<decltype(v2x2),        decltype(v2x2)       >() == 4);
-   static_assert(OverlapCounts<decltype(v2x2),        decltype(v4x2)       >() == 4);
-
-   static_assert(OverlapCounts<decltype(v4x2),        decltype(scalar)     >() == 8);
-   static_assert(OverlapCounts<decltype(v4x2),        decltype(scalarArray)>() == 8);
-   static_assert(OverlapCounts<decltype(v4x2),        decltype(smallArray) >() == 2);
-   static_assert(OverlapCounts<decltype(v4x2),        decltype(bigArray)   >() == 4);
-   static_assert(OverlapCounts<decltype(v4x2),        decltype(v1)         >() == 8);
-   static_assert(OverlapCounts<decltype(v4x2),        decltype(v2)         >() == 2);
-   static_assert(OverlapCounts<decltype(v4x2),        decltype(v4)         >() == 4);
-   static_assert(OverlapCounts<decltype(v4x2),        decltype(v1x2)       >() == 2);
-   static_assert(OverlapCounts<decltype(v4x2),        decltype(v2x2)       >() == 4);
-   static_assert(OverlapCounts<decltype(v4x2),        decltype(v4x2)       >() == 8);
-}
-
-TEST_CASE("Lossless checks", "[lossless]") {
-   static_assert(CT::Exact<Lossless<Vec2u8  , Vec2u8 >, Vec2u8::ArrayType >);
-   static_assert(CT::Exact<Lossless<Vec2u8  , Vec2u16>, Vec2u16::ArrayType>);
-   static_assert(CT::Exact<Lossless<Vec2u8  , Vec2u32>, Vec2u32::ArrayType>);
-   static_assert(CT::Exact<Lossless<Vec2u8  , Vec2u64>, Vec2u64::ArrayType>);
-   static_assert(CT::Exact<Lossless<Vec2u8  , Vec2i8 >, Vec2i8::ArrayType >);
-   static_assert(CT::Exact<Lossless<Vec2u8  , Vec2i16>, Vec2i16::ArrayType>);
-   static_assert(CT::Exact<Lossless<Vec2u8  , Vec2i32>, Vec2i32::ArrayType>);
-   static_assert(CT::Exact<Lossless<Vec2u8  , Vec2i64>, Vec2i64::ArrayType>);
-   static_assert(CT::Exact<Lossless<Vec2u8  , Vec2f  >, Vec2f::ArrayType  >);
-   static_assert(CT::Exact<Lossless<Vec2u8  , Vec2d  >, Vec2d::ArrayType  >);
-                                            
-   static_assert(CT::Exact<Lossless<Vec2u16 , Vec2u8 >, Vec2u16::ArrayType>);
-   static_assert(CT::Exact<Lossless<Vec2u16 , Vec2u16>, Vec2u16::ArrayType>);
-   static_assert(CT::Exact<Lossless<Vec2u16 , Vec2u32>, Vec2u32::ArrayType>);
-   static_assert(CT::Exact<Lossless<Vec2u16 , Vec2u64>, Vec2u64::ArrayType>);
-   static_assert(CT::Exact<Lossless<Vec2u16 , Vec2i8 >, Vec2i16::ArrayType>);
-   static_assert(CT::Exact<Lossless<Vec2u16 , Vec2i16>, Vec2i16::ArrayType>);
-   static_assert(CT::Exact<Lossless<Vec2u16 , Vec2i32>, Vec2i32::ArrayType>);
-   static_assert(CT::Exact<Lossless<Vec2u16 , Vec2i64>, Vec2i64::ArrayType>);
-   static_assert(CT::Exact<Lossless<Vec2u16 , Vec2f  >, Vec2f::ArrayType  >);
-   static_assert(CT::Exact<Lossless<Vec2u16 , Vec2d  >, Vec2d::ArrayType  >);
-                                            
-   static_assert(CT::Exact<Lossless<Vec2u32 , Vec2u8 >, Vec2u32::ArrayType>);
-   static_assert(CT::Exact<Lossless<Vec2u32 , Vec2u16>, Vec2u32::ArrayType>);
-   static_assert(CT::Exact<Lossless<Vec2u32 , Vec2u32>, Vec2u32::ArrayType>);
-   static_assert(CT::Exact<Lossless<Vec2u32 , Vec2u64>, Vec2u64::ArrayType>);
-   static_assert(CT::Exact<Lossless<Vec2u32 , Vec2i8 >, Vec2i32::ArrayType>);
-   static_assert(CT::Exact<Lossless<Vec2u32 , Vec2i16>, Vec2i32::ArrayType>);
-   static_assert(CT::Exact<Lossless<Vec2u32 , Vec2i32>, Vec2i32::ArrayType>);
-   static_assert(CT::Exact<Lossless<Vec2u32 , Vec2i64>, Vec2i64::ArrayType>);
-   static_assert(CT::Exact<Lossless<Vec2u32 , Vec2f  >, Vec2f::ArrayType  >);
-   static_assert(CT::Exact<Lossless<Vec2u32 , Vec2d  >, Vec2d::ArrayType  >);
-                                            
-   static_assert(CT::Exact<Lossless<Vec2u64 , Vec2u8 >, Vec2u64::ArrayType>);
-   static_assert(CT::Exact<Lossless<Vec2u64 , Vec2u16>, Vec2u64::ArrayType>);
-   static_assert(CT::Exact<Lossless<Vec2u64 , Vec2u32>, Vec2u64::ArrayType>);
-   static_assert(CT::Exact<Lossless<Vec2u64 , Vec2u64>, Vec2u64::ArrayType>);
-   static_assert(CT::Exact<Lossless<Vec2u64 , Vec2i8 >, Vec2i64::ArrayType>);
-   static_assert(CT::Exact<Lossless<Vec2u64 , Vec2i16>, Vec2i64::ArrayType>);
-   static_assert(CT::Exact<Lossless<Vec2u64 , Vec2i32>, Vec2i64::ArrayType>);
-   static_assert(CT::Exact<Lossless<Vec2u64 , Vec2i64>, Vec2i64::ArrayType>);
-   static_assert(CT::Exact<Lossless<Vec2u64 , Vec2f  >, Vec2f::ArrayType  >);
-   static_assert(CT::Exact<Lossless<Vec2u64 , Vec2d  >, Vec2d::ArrayType  >);
-
-
-   static_assert(CT::Exact<Lossless<Vec2i8  , Vec2u8 >, Vec2i8::ArrayType >);
-   static_assert(CT::Exact<Lossless<Vec2i8  , Vec2u16>, Vec2i16::ArrayType>);
-   static_assert(CT::Exact<Lossless<Vec2i8  , Vec2u32>, Vec2i32::ArrayType>);
-   static_assert(CT::Exact<Lossless<Vec2i8  , Vec2u64>, Vec2i64::ArrayType>);
-   static_assert(CT::Exact<Lossless<Vec2i8  , Vec2i8 >, Vec2i8::ArrayType >);
-   static_assert(CT::Exact<Lossless<Vec2i8  , Vec2i16>, Vec2i16::ArrayType>);
-   static_assert(CT::Exact<Lossless<Vec2i8  , Vec2i32>, Vec2i32::ArrayType>);
-   static_assert(CT::Exact<Lossless<Vec2i8  , Vec2i64>, Vec2i64::ArrayType>);
-   static_assert(CT::Exact<Lossless<Vec2i8  , Vec2f  >, Vec2f::ArrayType  >);
-   static_assert(CT::Exact<Lossless<Vec2i8  , Vec2d  >, Vec2d::ArrayType  >);
-
-   static_assert(CT::Exact<Lossless<Vec2i16 , Vec2u8 >, Vec2i16::ArrayType>);
-   static_assert(CT::Exact<Lossless<Vec2i16 , Vec2u16>, Vec2i16::ArrayType>);
-   static_assert(CT::Exact<Lossless<Vec2i16 , Vec2u32>, Vec2i32::ArrayType>);
-   static_assert(CT::Exact<Lossless<Vec2i16 , Vec2u64>, Vec2i64::ArrayType>);
-   static_assert(CT::Exact<Lossless<Vec2i16 , Vec2i8 >, Vec2i16::ArrayType>);
-   static_assert(CT::Exact<Lossless<Vec2i16 , Vec2i16>, Vec2i16::ArrayType>);
-   static_assert(CT::Exact<Lossless<Vec2i16 , Vec2i32>, Vec2i32::ArrayType>);
-   static_assert(CT::Exact<Lossless<Vec2i16 , Vec2i64>, Vec2i64::ArrayType>);
-   static_assert(CT::Exact<Lossless<Vec2i16 , Vec2f  >, Vec2f::ArrayType  >);
-   static_assert(CT::Exact<Lossless<Vec2i16 , Vec2d  >, Vec2d::ArrayType  >);
-
-   static_assert(CT::Exact<Lossless<Vec2i32 , Vec2u8 >, Vec2i32::ArrayType>);
-   static_assert(CT::Exact<Lossless<Vec2i32 , Vec2u16>, Vec2i32::ArrayType>);
-   static_assert(CT::Exact<Lossless<Vec2i32 , Vec2u32>, Vec2i32::ArrayType>);
-   static_assert(CT::Exact<Lossless<Vec2i32 , Vec2u64>, Vec2i64::ArrayType>);
-   static_assert(CT::Exact<Lossless<Vec2i32 , Vec2i8 >, Vec2i32::ArrayType>);
-   static_assert(CT::Exact<Lossless<Vec2i32 , Vec2i16>, Vec2i32::ArrayType>);
-   static_assert(CT::Exact<Lossless<Vec2i32 , Vec2i32>, Vec2i32::ArrayType>);
-   static_assert(CT::Exact<Lossless<Vec2i32 , Vec2i64>, Vec2i64::ArrayType>);
-   static_assert(CT::Exact<Lossless<Vec2i32 , Vec2f  >, Vec2f::ArrayType  >);
-   static_assert(CT::Exact<Lossless<Vec2i32 , Vec2d  >, Vec2d::ArrayType  >);
-
-   static_assert(CT::Exact<Lossless<Vec2i64 , Vec2u8 >, Vec2i64::ArrayType>);
-   static_assert(CT::Exact<Lossless<Vec2i64 , Vec2u16>, Vec2i64::ArrayType>);
-   static_assert(CT::Exact<Lossless<Vec2i64 , Vec2u32>, Vec2i64::ArrayType>);
-   static_assert(CT::Exact<Lossless<Vec2i64 , Vec2u64>, Vec2i64::ArrayType>);
-   static_assert(CT::Exact<Lossless<Vec2i64 , Vec2i8 >, Vec2i64::ArrayType>);
-   static_assert(CT::Exact<Lossless<Vec2i64 , Vec2i16>, Vec2i64::ArrayType>);
-   static_assert(CT::Exact<Lossless<Vec2i64 , Vec2i32>, Vec2i64::ArrayType>);
-   static_assert(CT::Exact<Lossless<Vec2i64 , Vec2i64>, Vec2i64::ArrayType>);
-   static_assert(CT::Exact<Lossless<Vec2i64 , Vec2f  >, Vec2f::ArrayType  >);
-   static_assert(CT::Exact<Lossless<Vec2i64 , Vec2d  >, Vec2d::ArrayType  >);
-
-
-   static_assert(CT::Exact<Lossless<Vec2f   , Vec2u8 >, Vec2f::ArrayType  >);
-   static_assert(CT::Exact<Lossless<Vec2f   , Vec2u16>, Vec2f::ArrayType  >);
-   static_assert(CT::Exact<Lossless<Vec2f   , Vec2u32>, Vec2f::ArrayType  >);
-   static_assert(CT::Exact<Lossless<Vec2f   , Vec2u64>, Vec2f::ArrayType  >);
-   static_assert(CT::Exact<Lossless<Vec2f   , Vec2i8 >, Vec2f::ArrayType  >);
-   static_assert(CT::Exact<Lossless<Vec2f   , Vec2i16>, Vec2f::ArrayType  >);
-   static_assert(CT::Exact<Lossless<Vec2f   , Vec2i32>, Vec2f::ArrayType  >);
-   static_assert(CT::Exact<Lossless<Vec2f   , Vec2i64>, Vec2f::ArrayType  >);
-   static_assert(CT::Exact<Lossless<Vec2f   , Vec2f  >, Vec2f::ArrayType  >);
-   static_assert(CT::Exact<Lossless<Vec2f   , Vec2d  >, Vec2d::ArrayType  >);
-
-
-   static_assert(CT::Exact<Lossless<Vec2d   , Vec2u8 >, Vec2d::ArrayType  >);
-   static_assert(CT::Exact<Lossless<Vec2d   , Vec2u16>, Vec2d::ArrayType  >);
-   static_assert(CT::Exact<Lossless<Vec2d   , Vec2u32>, Vec2d::ArrayType  >);
-   static_assert(CT::Exact<Lossless<Vec2d   , Vec2u64>, Vec2d::ArrayType  >);
-   static_assert(CT::Exact<Lossless<Vec2d   , Vec2i8 >, Vec2d::ArrayType  >);
-   static_assert(CT::Exact<Lossless<Vec2d   , Vec2i16>, Vec2d::ArrayType  >);
-   static_assert(CT::Exact<Lossless<Vec2d   , Vec2i32>, Vec2d::ArrayType  >);
-   static_assert(CT::Exact<Lossless<Vec2d   , Vec2i64>, Vec2d::ArrayType  >);
-   static_assert(CT::Exact<Lossless<Vec2d   , Vec2f  >, Vec2d::ArrayType  >);
-   static_assert(CT::Exact<Lossless<Vec2d   , Vec2d  >, Vec2d::ArrayType  >);
-}
-
-TEST_CASE("LosslessVector checks", "[lossless]") {
-   static_assert(CT::Exact<LosslessVector<Vec2u8  , Vec2u8 >, Vec2u8 >);
-   static_assert(CT::Exact<LosslessVector<Vec2u8  , Vec2u16>, Vec2u16>);
-   static_assert(CT::Exact<LosslessVector<Vec2u8  , Vec2u32>, Vec2u32>);
-   static_assert(CT::Exact<LosslessVector<Vec2u8  , Vec2u64>, Vec2u64>);
-   static_assert(CT::Exact<LosslessVector<Vec2u8  , Vec2i8 >, Vec2i8 >);
-   static_assert(CT::Exact<LosslessVector<Vec2u8  , Vec2i16>, Vec2i16>);
-   static_assert(CT::Exact<LosslessVector<Vec2u8  , Vec2i32>, Vec2i32>);
-   static_assert(CT::Exact<LosslessVector<Vec2u8  , Vec2i64>, Vec2i64>);
-   static_assert(CT::Exact<LosslessVector<Vec2u8  , Vec2f  >, Vec2f  >);
-   static_assert(CT::Exact<LosslessVector<Vec2u8  , Vec2d  >, Vec2d  >);
-
-   static_assert(CT::Exact<LosslessVector<Vec2u16 , Vec2u8 >, Vec2u16>);
-   static_assert(CT::Exact<LosslessVector<Vec2u16 , Vec2u16>, Vec2u16>);
-   static_assert(CT::Exact<LosslessVector<Vec2u16 , Vec2u32>, Vec2u32>);
-   static_assert(CT::Exact<LosslessVector<Vec2u16 , Vec2u64>, Vec2u64>);
-   static_assert(CT::Exact<LosslessVector<Vec2u16 , Vec2i8 >, Vec2i16>);
-   static_assert(CT::Exact<LosslessVector<Vec2u16 , Vec2i16>, Vec2i16>);
-   static_assert(CT::Exact<LosslessVector<Vec2u16 , Vec2i32>, Vec2i32>);
-   static_assert(CT::Exact<LosslessVector<Vec2u16 , Vec2i64>, Vec2i64>);
-   static_assert(CT::Exact<LosslessVector<Vec2u16 , Vec2f  >, Vec2f  >);
-   static_assert(CT::Exact<LosslessVector<Vec2u16 , Vec2d  >, Vec2d  >);
-
-   static_assert(CT::Exact<LosslessVector<Vec2u32 , Vec2u8 >, Vec2u32>);
-   static_assert(CT::Exact<LosslessVector<Vec2u32 , Vec2u16>, Vec2u32>);
-   static_assert(CT::Exact<LosslessVector<Vec2u32 , Vec2u32>, Vec2u32>);
-   static_assert(CT::Exact<LosslessVector<Vec2u32 , Vec2u64>, Vec2u64>);
-   static_assert(CT::Exact<LosslessVector<Vec2u32 , Vec2i8 >, Vec2i32>);
-   static_assert(CT::Exact<LosslessVector<Vec2u32 , Vec2i16>, Vec2i32>);
-   static_assert(CT::Exact<LosslessVector<Vec2u32 , Vec2i32>, Vec2i32>);
-   static_assert(CT::Exact<LosslessVector<Vec2u32 , Vec2i64>, Vec2i64>);
-   static_assert(CT::Exact<LosslessVector<Vec2u32 , Vec2f  >, Vec2f  >);
-   static_assert(CT::Exact<LosslessVector<Vec2u32 , Vec2d  >, Vec2d  >);
-
-   static_assert(CT::Exact<LosslessVector<Vec2u64 , Vec2u8 >, Vec2u64>);
-   static_assert(CT::Exact<LosslessVector<Vec2u64 , Vec2u16>, Vec2u64>);
-   static_assert(CT::Exact<LosslessVector<Vec2u64 , Vec2u32>, Vec2u64>);
-   static_assert(CT::Exact<LosslessVector<Vec2u64 , Vec2u64>, Vec2u64>);
-   static_assert(CT::Exact<LosslessVector<Vec2u64 , Vec2i8 >, Vec2i64>);
-   static_assert(CT::Exact<LosslessVector<Vec2u64 , Vec2i16>, Vec2i64>);
-   static_assert(CT::Exact<LosslessVector<Vec2u64 , Vec2i32>, Vec2i64>);
-   static_assert(CT::Exact<LosslessVector<Vec2u64 , Vec2i64>, Vec2i64>);
-   static_assert(CT::Exact<LosslessVector<Vec2u64 , Vec2f  >, Vec2f  >);
-   static_assert(CT::Exact<LosslessVector<Vec2u64 , Vec2d  >, Vec2d  >);
-
-
-   static_assert(CT::Exact<LosslessVector<Vec2i8  , Vec2u8 >, Vec2i8 >);
-   static_assert(CT::Exact<LosslessVector<Vec2i8  , Vec2u16>, Vec2i16>);
-   static_assert(CT::Exact<LosslessVector<Vec2i8  , Vec2u32>, Vec2i32>);
-   static_assert(CT::Exact<LosslessVector<Vec2i8  , Vec2u64>, Vec2i64>);
-   static_assert(CT::Exact<LosslessVector<Vec2i8  , Vec2i8 >, Vec2i8 >);
-   static_assert(CT::Exact<LosslessVector<Vec2i8  , Vec2i16>, Vec2i16>);
-   static_assert(CT::Exact<LosslessVector<Vec2i8  , Vec2i32>, Vec2i32>);
-   static_assert(CT::Exact<LosslessVector<Vec2i8  , Vec2i64>, Vec2i64>);
-   static_assert(CT::Exact<LosslessVector<Vec2i8  , Vec2f  >, Vec2f  >);
-   static_assert(CT::Exact<LosslessVector<Vec2i8  , Vec2d  >, Vec2d  >);
-
-   static_assert(CT::Exact<LosslessVector<Vec2i16 , Vec2u8 >, Vec2i16>);
-   static_assert(CT::Exact<LosslessVector<Vec2i16 , Vec2u16>, Vec2i16>);
-   static_assert(CT::Exact<LosslessVector<Vec2i16 , Vec2u32>, Vec2i32>);
-   static_assert(CT::Exact<LosslessVector<Vec2i16 , Vec2u64>, Vec2i64>);
-   static_assert(CT::Exact<LosslessVector<Vec2i16 , Vec2i8 >, Vec2i16>);
-   static_assert(CT::Exact<LosslessVector<Vec2i16 , Vec2i16>, Vec2i16>);
-   static_assert(CT::Exact<LosslessVector<Vec2i16 , Vec2i32>, Vec2i32>);
-   static_assert(CT::Exact<LosslessVector<Vec2i16 , Vec2i64>, Vec2i64>);
-   static_assert(CT::Exact<LosslessVector<Vec2i16 , Vec2f  >, Vec2f  >);
-   static_assert(CT::Exact<LosslessVector<Vec2i16 , Vec2d  >, Vec2d  >);
-
-   static_assert(CT::Exact<LosslessVector<Vec2i32 , Vec2u8 >, Vec2i32>);
-   static_assert(CT::Exact<LosslessVector<Vec2i32 , Vec2u16>, Vec2i32>);
-   static_assert(CT::Exact<LosslessVector<Vec2i32 , Vec2u32>, Vec2i32>);
-   static_assert(CT::Exact<LosslessVector<Vec2i32 , Vec2u64>, Vec2i64>);
-   static_assert(CT::Exact<LosslessVector<Vec2i32 , Vec2i8 >, Vec2i32>);
-   static_assert(CT::Exact<LosslessVector<Vec2i32 , Vec2i16>, Vec2i32>);
-   static_assert(CT::Exact<LosslessVector<Vec2i32 , Vec2i32>, Vec2i32>);
-   static_assert(CT::Exact<LosslessVector<Vec2i32 , Vec2i64>, Vec2i64>);
-   static_assert(CT::Exact<LosslessVector<Vec2i32 , Vec2f  >, Vec2f  >);
-   static_assert(CT::Exact<LosslessVector<Vec2i32 , Vec2d  >, Vec2d  >);
-
-   static_assert(CT::Exact<LosslessVector<Vec2i64 , Vec2u8 >, Vec2i64>);
-   static_assert(CT::Exact<LosslessVector<Vec2i64 , Vec2u16>, Vec2i64>);
-   static_assert(CT::Exact<LosslessVector<Vec2i64 , Vec2u32>, Vec2i64>);
-   static_assert(CT::Exact<LosslessVector<Vec2i64 , Vec2u64>, Vec2i64>);
-   static_assert(CT::Exact<LosslessVector<Vec2i64 , Vec2i8 >, Vec2i64>);
-   static_assert(CT::Exact<LosslessVector<Vec2i64 , Vec2i16>, Vec2i64>);
-   static_assert(CT::Exact<LosslessVector<Vec2i64 , Vec2i32>, Vec2i64>);
-   static_assert(CT::Exact<LosslessVector<Vec2i64 , Vec2i64>, Vec2i64>);
-   static_assert(CT::Exact<LosslessVector<Vec2i64 , Vec2f  >, Vec2f  >);
-   static_assert(CT::Exact<LosslessVector<Vec2i64 , Vec2d  >, Vec2d  >);
-
-
-   static_assert(CT::Exact<LosslessVector<Vec2f   , Vec2u8 >, Vec2f  >);
-   static_assert(CT::Exact<LosslessVector<Vec2f   , Vec2u16>, Vec2f  >);
-   static_assert(CT::Exact<LosslessVector<Vec2f   , Vec2u32>, Vec2f  >);
-   static_assert(CT::Exact<LosslessVector<Vec2f   , Vec2u64>, Vec2f  >);
-   static_assert(CT::Exact<LosslessVector<Vec2f   , Vec2i8 >, Vec2f  >);
-   static_assert(CT::Exact<LosslessVector<Vec2f   , Vec2i16>, Vec2f  >);
-   static_assert(CT::Exact<LosslessVector<Vec2f   , Vec2i32>, Vec2f  >);
-   static_assert(CT::Exact<LosslessVector<Vec2f   , Vec2i64>, Vec2f  >);
-   static_assert(CT::Exact<LosslessVector<Vec2f   , Vec2f  >, Vec2f  >);
-   static_assert(CT::Exact<LosslessVector<Vec2f   , Vec2d  >, Vec2d  >);
-
-
-   static_assert(CT::Exact<LosslessVector<Vec2d   , Vec2u8 >, Vec2d  >);
-   static_assert(CT::Exact<LosslessVector<Vec2d   , Vec2u16>, Vec2d  >);
-   static_assert(CT::Exact<LosslessVector<Vec2d   , Vec2u32>, Vec2d  >);
-   static_assert(CT::Exact<LosslessVector<Vec2d   , Vec2u64>, Vec2d  >);
-   static_assert(CT::Exact<LosslessVector<Vec2d   , Vec2i8 >, Vec2d  >);
-   static_assert(CT::Exact<LosslessVector<Vec2d   , Vec2i16>, Vec2d  >);
-   static_assert(CT::Exact<LosslessVector<Vec2d   , Vec2i32>, Vec2d  >);
-   static_assert(CT::Exact<LosslessVector<Vec2d   , Vec2i64>, Vec2d  >);
-   static_assert(CT::Exact<LosslessVector<Vec2d   , Vec2f  >, Vec2d  >);
-   static_assert(CT::Exact<LosslessVector<Vec2d   , Vec2d  >, Vec2d  >);
+         if constexpr (S > 1) {
+            Values<0,1,2,3,4,5,6,7,8,9>::ForEach([&]<int I> {
+               if constexpr (Exact<T, std::tuple_element_t<I, NumericTestTypes>>) {
+                  Values<0,1,2,3,4,5,6,7,8,9>::ForEach([&]<int J> {
+                     using U = std::tuple_element_t<J, NumericTestTypes>;
+                     using Expected = std::tuple_element_t<NumericLossless[I][J], NumericTestTypes>;
+                     using V2 = TVec<U, S>;
+                     static_assert(Exact<Lossless<T, U>, Expected>);
+                     static_assert(Exact<Lossless<V, V2>, Expected[S]>);
+                     static_assert(Exact<LosslessVector<V, V2>, TVec<Expected, S>>);
+                  });
+               }
+            });
+         }
+      });
+   }
 }

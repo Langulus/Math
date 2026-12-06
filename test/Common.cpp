@@ -13,14 +13,14 @@
 #include <Langulus/Verbs/Interpret.hpp>
 #include <Langulus/Verbs/Select.hpp>
 
-#include <Langulus/Math/Config.hpp>
+#include <Langulus/Math/Export.hpp>
 #include <Langulus/Math/Vector.hpp>
 #include <Langulus/Math/Normal.hpp>
 #include <Langulus/Math/Range.hpp>
 #include <Langulus/Math/Number.hpp>
 #include <Langulus/Math/Color.hpp>
 
-#define CATCH_CONFIG_RUNNER
+#define DOCTEST_CONFIG_IMPLEMENT
 #include "Common.hpp"
 
 int main(int argc, char* argv[]) {
@@ -31,6 +31,7 @@ int main(int argc, char* argv[]) {
    Math::RegisterRanges();
    Math::RegisterColors();
 
-	Catch::Session session;
-	return session.run(argc, argv);
+   doctest::Context context;
+   context.applyCommandLine(argc, argv);
+   return context.run();
 }

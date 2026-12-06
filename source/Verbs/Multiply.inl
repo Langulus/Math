@@ -22,7 +22,8 @@
 namespace Langulus::CTTI
 {
    template<class T>
-   concept BuiltinMullable = requires (T& t)         { {t *= t} -> ::std::same_as<T&>; }
+   concept BuiltinMullable = not CT::BuiltinNumber<T>
+                         and requires (T& t)         { {t *= t} -> ::std::same_as<T&>; }
                          and requires (T& t)         { {t /= t} -> ::std::same_as<T&>; }
                          and requires (T const& t)   { {t *  t} -> ::std::same_as<T>;  }
                          and requires (T const& t)   { {t /  t} -> ::std::same_as<T>;  };

@@ -5,11 +5,11 @@
 ///                                                                           
 /// SPDX-License-Identifier: GPL-3.0-or-later                                 
 ///                                                                           
-#include <Langulus/Math/Matrix.hpp>
 #include "Common.hpp"
+#include <Langulus/Math/Matrix.hpp>
 
 
-TEMPLATE_TEST_CASE("Matrices", "[mat]", REAL_TYPES) {
+TEST_CASE_TEMPLATE("Matrices", TestType, REAL_TYPES) {
 	using T = TestType;
 	using testMat2 = TMatrix<T, 2, 2>;
 	using testMat3 = TMatrix<T, 3, 3>;
@@ -60,7 +60,6 @@ TEMPLATE_TEST_CASE("Matrices", "[mat]", REAL_TYPES) {
 
 		WHEN("Creating a 4x4 translation matrix") {
 			x4 = testMat4::Translate(testVec4 {5, 12, 2, 555});
-         Logger::Special(x4);
 
 			REQUIRE(x4.template GetColumn<3>()[0] == T(5));
 			REQUIRE(x4[3][0] == T(5));

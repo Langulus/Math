@@ -5,12 +5,12 @@
 ///                                                                           
 /// SPDX-License-Identifier: GPL-3.0-or-later                                 
 ///                                                                           
+#include "Common.hpp"
 #include <Langulus/Math/Vector.hpp>
 #include <Langulus/Math/Color.hpp>
-#include "Common.hpp"
 
 
-SCENARIO("Testing vector names", "[rtti]") {
+SCENARIO("Testing vector names") {
    GIVEN("All vector types") {
 
       REQUIRE(NameOf<Vec1>()                 == "Vec1");
@@ -87,20 +87,20 @@ SCENARIO("Testing vector names", "[rtti]") {
    }
 
    GIVEN("All color types") {
-      REQUIRE(NameOf<TColor<Vec2f>>()        == "Grayscalef");
-      REQUIRE(NameOf<TColor<Vec2d>>()        == "Grayscaled");
-      REQUIRE(NameOf<TColor<Vec2i>>()        == "Grayscalei");
-      REQUIRE(NameOf<TColor<Vec2u>>()        == "Grayscaleu");
-      REQUIRE(NameOf<TColor<Vec2i8>>()       == "Grayscalei8");
-      REQUIRE(NameOf<TColor<Vec2u8>>()       == "Grayscale");
-      REQUIRE(NameOf<TColor<Vec2i16>>()      == "Grayscalei16");
-      REQUIRE(NameOf<TColor<Vec2u16>>()      == "Grayscaleu16");
+      REQUIRE(NameOf<TColor<Vec2f>>()        == "GsAf");
+      REQUIRE(NameOf<TColor<Vec2d>>()        == "GsAd");
+      REQUIRE(NameOf<TColor<Vec2i>>()        == "GsAi");
+      REQUIRE(NameOf<TColor<Vec2u>>()        == "GsAu");
+      REQUIRE(NameOf<TColor<Vec2i8>>()       == "GsAi8");
+      REQUIRE(NameOf<TColor<Vec2u8>>()       == "GsA");
+      REQUIRE(NameOf<TColor<Vec2i16>>()      == "GsAi16");
+      REQUIRE(NameOf<TColor<Vec2u16>>()      == "GsAu16");
       if constexpr (!Same<signed, ::std::int32_t>)
-         REQUIRE(NameOf<TColor<Vec2i32>>()   == "Grayscalei32");
+         REQUIRE(NameOf<TColor<Vec2i32>>()   == "GsAi32");
       if constexpr (!Same<unsigned, ::std::uint32_t>)
-         REQUIRE(NameOf<TColor<Vec2u32>>()   == "Grayscaleu32");
-      REQUIRE(NameOf<TColor<Vec2i64>>()      == "Grayscalei64");
-      REQUIRE(NameOf<TColor<Vec2u64>>()      == "Grayscaleu64");
+         REQUIRE(NameOf<TColor<Vec2u32>>()   == "GsAu32");
+      REQUIRE(NameOf<TColor<Vec2i64>>()      == "GsAi64");
+      REQUIRE(NameOf<TColor<Vec2u64>>()      == "GsAu64");
 
       REQUIRE(NameOf<TColor<Vec3f>>()        == "RGBf");
       REQUIRE(NameOf<TColor<Vec3d>>()        == "RGBd");

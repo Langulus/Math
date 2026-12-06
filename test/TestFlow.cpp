@@ -5,33 +5,34 @@
 ///                                                                           
 /// SPDX-License-Identifier: GPL-3.0-or-later                                 
 ///                                                                           
-#include <Langulus/Annies/Many.hpp>
-#include <Langulus/Math/Config.hpp>
+#include "Common.hpp"
+#include <Langulus/Many.hpp>
+#include <Langulus/Math/Export.hpp>
 #include <Langulus/Math/Vector.hpp>
 #include <Langulus/Math/Normal.hpp>
 #include <Langulus/Verbs/Create.hpp>
 #include <Langulus/Verbs/Select.hpp>
 #include <Langulus/Verbs/Conjunct.hpp>
 #include <Langulus/Verbs/Move.hpp>
-#include "Common.hpp"
+#include <Langulus/Verbs/Add.hpp>
+#include <Langulus/Verbs/Exponent.hpp>
+#include <Langulus/Verbs/Multiply.hpp>
 
 
-SCENARIO("Parsing scripts", "[code]") {
+SCENARIO("Parsing scripts") {
    using Annies::Many;
 
-   Many pastMissing;
-   pastMissing.MakePast();
-
-   Many futureMissing;
-   futureMissing.MakeFuture();
+   Many pastMissing = Many::Past();
+   Many futureMissing = Many::Future();
 
    GIVEN("The script: - 4 ^ 2") {
       const auto code = "- 4 ^ 2"_code;
 
       WHEN("Parsed without optimization") {
-         Many required = Verbs::Add {Many {
-            Verbs::Exponent {Real(2)}.SetSource(Real(4))
-         }}.SetMass(-1);
+         Many required = Verbs::Add {//Many {
+            Verbs::Exponent {Real(2)}.In(Real(4))
+         //}
+         }.SetMass(-1);
 
          const auto parsed = code.Parse(false);
          DumpResults(code, parsed, required);
@@ -51,13 +52,14 @@ SCENARIO("Parsing scripts", "[code]") {
       const auto code = "- .sampler.y ^ 2"_code;
 
       WHEN("Parsed without optimization") {
-         Many required = Verbs::Add {Many {
-            Verbs::Exponent {Real(2)}.SetSource(
-               Verbs::Select {MetaOf<Tags::Y>()}.SetSource(
+         Many required = Verbs::Add {//Many {
+            Verbs::Exponent {Real(2)}.In(
+               Verbs::Select {MetaOf<Tags::Y>()}.In(
                   Verbs::Select {MetaOf<Tags::Sampler>()}
                )
             )
-         }}.SetMass(-1);
+         //}
+         }.SetMass(-1);
 
          const auto parsed = code.Parse();
          DumpResults(code, parsed, required);
@@ -69,24 +71,27 @@ SCENARIO("Parsing scripts", "[code]") {
       const auto code = "Vec2(.sampler.x, -(.time * 8.75 - .sampler.y ^ 2))"_code;
 
       WHEN("Parsed without optimization") {
-         Many required = Recipe::For<Vec2>(Many::Wrap<Verb>(
-            Verbs::Select {MetaOf<Tags::X>()}.SetSource(
+         Many required = Recipe::For<Vec2>(//Many {
+            Verbs::Select {MetaOf<Tags::X>()}.In(
                Verbs::Select {MetaOf<Tags::Sampler>()}
             ),
-            Verbs::Add {Many {
-               Verbs::Add {Many {
-                  Verbs::Exponent {Real(2)}.SetSource(
-                     Verbs::Select {MetaOf<Tags::Y>()}.SetSource(
+            Verbs::Add {//Many {
+               Verbs::Add {//Many {
+                  Verbs::Exponent {Real(2)}.In(
+                     Verbs::Select {MetaOf<Tags::Y>()}.In(
                         Verbs::Select {MetaOf<Tags::Sampler>()}
                      )
                   )
-               }}.SetSource(
-                  Verbs::Multiply {Real(8.75)}.SetSource(
+               //}
+               }.In(
+                  Verbs::Multiply {Real(8.75)}.In(
                      Verbs::Select {MetaOf<Tags::Time>()}
                   )
                ).SetMass(-1)
-            }}.SetMass(-1)
-         ));
+            //}
+            }.SetMass(-1)
+         //}
+         );
 
          const auto parsed = code.Parse();
          DumpResults(code, parsed, required);
@@ -98,24 +103,27 @@ SCENARIO("Parsing scripts", "[code]") {
       const auto code = "Vec2(.sampler.x, -(.time * (-8.75) - .sampler.y ^ 2))"_code;
 
       WHEN("Parsed without optimization") {
-         Many required = Recipe::For<Vec2>(Many::Wrap<Verb>(
-            Verbs::Select {MetaOf<Tags::X>()}.SetSource(
+         Many required = Recipe::For<Vec2>(//Many {
+            Verbs::Select {MetaOf<Tags::X>()}.In(
                Verbs::Select {MetaOf<Tags::Sampler>()}
             ),
-            Verbs::Add {Many {
-               Verbs::Add {Many {
-                  Verbs::Exponent {Real(2)}.SetSource(
-                     Verbs::Select {MetaOf<Tags::Y>()}.SetSource(
+            Verbs::Add {//Many {
+               Verbs::Add {//Many {
+                  Verbs::Exponent {Real(2)}.In(
+                     Verbs::Select {MetaOf<Tags::Y>()}.In(
                         Verbs::Select {MetaOf<Tags::Sampler>()}
                      )
                   )
-               }}.SetSource(
-                  Verbs::Multiply {Real(-8.75)}.SetSource(
+               //}
+               }.In(
+                  Verbs::Multiply {Real(-8.75)}.In(
                      Verbs::Select {MetaOf<Tags::Time>()}
                   )
                ).SetMass(-1)
-            }}.SetMass(-1)
-         ));
+            //}
+            }.SetMass(-1)
+         //}
+         );
 
          const auto parsed = code.Parse();
          DumpResults(code, parsed, required);
@@ -125,7 +133,7 @@ SCENARIO("Parsing scripts", "[code]") {
    
    GIVEN("The script: Create^1(Count(1)) Add^3 2") {
       const Code code = "Create^1(Count(1)) Add^3 2";
-      Many const required = Verbs::Add {Real(2)}.SetSource(
+      Many const required = Verbs::Add {Real(2)}.In(
             Verbs::Create {Tags::Count {Real(1)}}.SetRate(1)
          ).SetRate(3);
 
@@ -138,7 +146,7 @@ SCENARIO("Parsing scripts", "[code]") {
 
    GIVEN("The script: Create^1(Count(1)) Add^3(2)") {
       const Code code = "Create^1(Count(1)) Add^3(2)";
-      Many const required = Verbs::Add {Real(2)}.SetSource(
+      Many const required = Verbs::Add {Real(2)}.In(
             Verbs::Create {Tags::Count {Real(1)}}.SetRate(1)
          ).SetRate(3);
 
@@ -151,7 +159,7 @@ SCENARIO("Parsing scripts", "[code]") {
 
    GIVEN("The script: Create^1(Count(1)) Add^3(-2)") {
       const Code code = "Create^1(Count(1)) Add^3(-2)";
-      Many const required = Verbs::Add {Real(-2)}.SetSource(
+      Many const required = Verbs::Add {Real(-2)}.In(
             Verbs::Create {Tags::Count {Real(1)}}.SetRate(1)
          ).SetRate(3);
 
@@ -165,9 +173,9 @@ SCENARIO("Parsing scripts", "[code]") {
    GIVEN("The script: Create^1(Count(1)) Add^2(2) Multiply^3(4)") {
       const Code code = "Create^1(Count(1)) Add^2(2) Multiply^3(4)";
       Many const multiply = Verbs::Multiply {Real(4)}
-         .SetSource(Real(2)).SetRate(3);
+         .In(Real(2)).SetRate(3);
       Many const required = Verbs::Add {multiply}
-         .SetRate(2).SetSource(
+         .SetRate(2).In(
             Verbs::Create {Tags::Count {Real(1)}}.SetRate(1)
          );
 
@@ -180,7 +188,7 @@ SCENARIO("Parsing scripts", "[code]") {
 
    GIVEN("The script: Create^1(Count(1)) + 2 * 4") {
       const Code code = "Create^1(Count(1)) + 2 * 4";
-      Many const required = Verbs::Add {Real(8)}.SetSource(
+      Many const required = Verbs::Add {Real(8)}.In(
             Verbs::Create {Tags::Count {Real(1)}}.SetRate(1)
          );
 
@@ -193,7 +201,7 @@ SCENARIO("Parsing scripts", "[code]") {
 
    GIVEN("The script: Create^1(Count(1)) + 2 * (-4)") {
       const Code code = "Create^1(Count(1)) + 2 * (-4)";
-      Many const required = Verbs::Add {Real(-8)}.SetSource(
+      Many const required = Verbs::Add {Real(-8)}.In(
             Verbs::Create {Tags::Count {Real(1)}}.SetRate(1)
          );
 
@@ -207,10 +215,10 @@ SCENARIO("Parsing scripts", "[code]") {
    GIVEN("The script: -(2 * 8.75 - 14 ^ 2)") {
       const Code code = "-(2 * 8.75 - 14 ^ 2)";
       Many const exponent = Verbs::Exponent {Real(2)}
-         .SetSource(Real(14));
+         .In(Real(14));
       Many const addition = Verbs::Add {exponent}
-         .SetMass(-1).SetSource(
-            Verbs::Multiply {Real(8.75)}.SetSource(Real(2))
+         .SetMass(-1).In(
+            Verbs::Multiply {Real(8.75)}.In(Real(2))
          );
       Many const required = Verbs::Add {addition}
          .SetMass(-1);
@@ -232,18 +240,19 @@ SCENARIO("Parsing scripts", "[code]") {
    GIVEN("The script: (number? + Fraction(number??)) or (? Conjunct!8 ??)") {
       const Code code = "(number? + Fraction(number??)) or (? Conjunct!8 ??)";
       Many pastNumber {pastMissing};
-      pastNumber << MetaOf<A::Number>();
+      pastNumber << MetaDataOf<AbstractNumber>();
       Many futrNumber {futureMissing};
-      futrNumber << MetaOf<A::Number>();
+      futrNumber << MetaDataOf<AbstractNumber>();
 
       Verbs::Add add {Recipe::For<Fraction>(futrNumber)};
-      add.SetSource(pastNumber);
+      add.In(pastNumber);
 
       Verbs::Conjunct conjunct {futureMissing};
-      conjunct.SetSource(pastMissing);
-      conjunct.SetPriority(8);
+      conjunct.In(pastMissing);
+      conjunct.SetPrecedence(8);
 
-      Many required = Many::Wrap<Verb>(add, conjunct);
+      //Many required {Verb {add}, Verb {conjunct}};
+      Many required {add, conjunct};
       required.EnableOr();
 
       WHEN("Parsed") {
@@ -256,16 +265,17 @@ SCENARIO("Parsing scripts", "[code]") {
    GIVEN("The script: (? + Fraction(number??)) or (? Conjunct!8 ??)") {
       const Code code = "(? + Fraction(number??)) or (? Conjunct!8 ??)";
       Many futrNumber {futureMissing};
-      futrNumber << MetaOf<A::Number>();
+      futrNumber << MetaDataOf<AbstractNumber>();
 
       Verbs::Add add {Recipe::For<Fraction>(futrNumber)};
-      add.SetSource(pastMissing);
+      add.In(pastMissing);
 
       Verbs::Conjunct conjunct {futureMissing};
-      conjunct.SetSource(pastMissing);
-      conjunct.SetPriority(8);
+      conjunct.In(pastMissing);
+      conjunct.SetPrecedence(8);
 
-      Many required = Many::Wrap<Verb>(add, conjunct);
+      //Many required {Verb {add}, Verb {conjunct}};
+      Many required {add, conjunct};
       required.EnableOr();
 
       WHEN("Parsed") {

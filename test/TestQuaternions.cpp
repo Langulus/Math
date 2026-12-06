@@ -5,11 +5,11 @@
 ///                                                                           
 /// SPDX-License-Identifier: GPL-3.0-or-later                                 
 ///                                                                           
-#include <Langulus/Math/Quaternion.hpp>
 #include "Common.hpp"
+#include <Langulus/Math/Quaternion.hpp>
 
 
-TEMPLATE_TEST_CASE("Quaternions", "[quat]", REAL_TYPES) {
+TEST_CASE_TEMPLATE("Quaternions", TestType, REAL_TYPES) {
 	GIVEN("An uninitialized quaternion") {
 		using T = TestType;
 		TQuaternion<T> x;

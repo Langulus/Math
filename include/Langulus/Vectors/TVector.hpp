@@ -22,16 +22,26 @@
 #include <Langulus/Utils/Literal.hpp>
 #include <Langulus/Math/Tags.hpp>
 #include <Langulus/TOwn.hpp>
-#include <Langulus/Text.hpp>
 
 #include <Langulus/Annies/Functional/Describe.hpp>
 #include <Langulus/Annies/Functional/Deepen.hpp>
 #include <Langulus/Annies/Functional/ForEach.hpp>
+#include <cstddef>
 
 #define TARGS(a)     CT::Number a##T, size_t a##S, int a##D
 #define TVEC(a)      TVector<a##T, a##S, a##D>
 #define TEMPLATE()   template<CT::Number T, size_t S, int DEFAULT>
 #define TME()        TVector<T, S, DEFAULT>
+
+namespace Langulus::Annies
+{
+   struct Text;
+}
+
+namespace Langulus::Flow
+{
+   struct Code;
+}
 
 
 namespace Langulus::Math
@@ -147,7 +157,7 @@ namespace Langulus::Math
    /// Points be just vectors, man                                            
    using Point = Vector;
    
-   #pragma pack(push, 1)
+#pragma pack(push, 1)
 
    namespace Inner
    {
@@ -386,8 +396,55 @@ namespace Langulus::Math
       using CTTI_POD          = Maybe<CT::POD<T>>;
       using CTTI_Nullable     = Maybe<DEFAULT == 0>;
       using CTTI_Bases        = Types<VectorOfSize<S>, VectorOfType<T>, /*Base,*/ T>;
-      using CTTI_Vector       = Yup;
+      //using CTTI_Vector       = Yup;
       using CTTI_CustomVector = Yup;
+      using CTTI_ContiguousLayoutOwner = TVector;
+
+      static consteval bool CTTI_ContiguousLayout() {
+         if constexpr (not ::std::is_standard_layout_v<Base>
+                    or not ::std::is_standard_layout_v<TVector>)
+            return false;
+         else {
+            constexpr bool common = sizeof(TVector) == S * sizeof(T)
+               and sizeof(Base) == sizeof(TVector)
+               and Same<decltype(Base::all), T[S]>
+               and offsetof(Base, all) == 0
+               and offsetof(Base, x) == 0
+               and sizeof(decltype(Base::x)) == sizeof(T)
+               and Same<CT::ReflectedAs<decltype(Base::x)>, T>;
+
+            if constexpr (S == 1)
+               return common and Same<MembersOf<TVector>, Members<&Base::x>>;
+            else {
+               constexpr bool y = offsetof(Base, y) == sizeof(T)
+                  and sizeof(decltype(Base::y)) == sizeof(T)
+                  and Same<CT::ReflectedAs<decltype(Base::y)>, T>;
+               if constexpr (S == 2)
+                  return common and y and Same<MembersOf<TVector>, Members<&Base::x, &Base::y>>;
+               else {
+                  constexpr bool z = offsetof(Base, z) == 2*sizeof(T)
+                     and sizeof(decltype(Base::z)) == sizeof(T)
+                     and Same<CT::ReflectedAs<decltype(Base::z)>, T>;
+                  if constexpr (S == 3)
+                     return common and y and z
+                        and Same<MembersOf<TVector>, Members<&Base::x, &Base::y, &Base::z>>;
+                  else {
+                     constexpr bool w = offsetof(Base, w) == 3*sizeof(T)
+                        and sizeof(decltype(Base::w)) == sizeof(T)
+                        and Same<CT::ReflectedAs<decltype(Base::w)>, T>;
+                     if constexpr (S == 4)
+                        return common and y and z and w
+                           and Same<MembersOf<TVector>, Members<&Base::x, &Base::y, &Base::z, &Base::w>>;
+                     else
+                        return common and y and z and w
+                           and offsetof(Base, tail) == 4*sizeof(T)
+                           and Same<decltype(Base::tail), T[S - 4]>
+                           and Same<MembersOf<TVector>, Members<&Base::x, &Base::y, &Base::z, &Base::w, &Base::tail>>;
+                  }
+               }
+            }
+         }
+      }
 
       // Reinterpretable vectors can use implicit cast to reference     
       template<CT::Vector V>
@@ -682,28 +739,14 @@ namespace Langulus::Math
       /// Write the body of the vector (reused in vector specializations)     
       ///   @return the resulting body                                        
       template<class SELF>
-      explicit operator Annies::Text (this SELF const& self) {
-         Annies::Text result;
-         constexpr bool SCOPED = S > 1 or not Same<TVector, SELF>;
-         if constexpr (SCOPED) {
-            result += MetaDataOf<SELF>();
-            result += Serial::OpenScope.Token;
-         }
+      explicit operator Annies::Text (this SELF const& self);
 
-         bool first = true;
-         for (auto& v : self) {
-            if (not first)
-               result += Serial::And.Token;
-            first = false;
-            result += v;
-         }
-
-         if constexpr (SCOPED)
-            result += Serial::CloseScope.Token;
-         return result;
-      }
+      /// Write the body of the vector (reused in vector specializations)     
+      ///   @return the resulting body                                        
+      template<class SELF>
+      explicit operator Flow::Code (this SELF const& self);
    };
-   #pragma pack(pop)
+#pragma pack(pop)
 
    namespace Inner
    {
@@ -734,7 +777,7 @@ namespace Langulus::Math
 #undef TEMPLATE
 #undef TME
 
-LANGULUS_MORPHISM_CONCEPT(CT::CustomVector, Annies::Text);
+LANGULUS_MORPHISM_CONCEPT(CT::CustomVector, Annies::Text, Flow::Code);
 
 
 ///                                                                           
@@ -793,9 +836,6 @@ namespace Langulus::CTTI
    /// 4-component constants                                                  
    template<CT::Number T, int DEFAULT>
    struct DefineConstant<Math::TVector<T, 4, DEFAULT>> : Types<
-      NamedValue<Axes::X<T>, Literal {"Axes::X"} + SuffixOf<T>(), "Cardinal X axis">,
-      NamedValue<Axes::Y<T>, Literal {"Axes::Y"} + SuffixOf<T>(), "Cardinal Y axis">,
-      NamedValue<Axes::Z<T>, Literal {"Axes::Z"} + SuffixOf<T>(), "Cardinal Z axis">,
       NamedValue<Axes::W<T>, Literal {"Axes::W"} + SuffixOf<T>(), "Cardinal W axis">,
 
       NamedValue<Axes::Forward<T>,  Literal {"Cardinal::Forward"} + SuffixOf<T>(),  "Cardinal forward direction">,
@@ -811,10 +851,6 @@ namespace Langulus::CTTI
    /// 3-component constants                                                  
    template<CT::Number T, int DEFAULT>
    struct DefineConstant<Math::TVector<T, 3, DEFAULT>> : Types<
-      NamedValue<Axes::X<T>, Literal {"Axes::X"} + SuffixOf<T>(), "Cardinal X axis">,
-      NamedValue<Axes::Y<T>, Literal {"Axes::Y"} + SuffixOf<T>(), "Cardinal Y axis">,
-      NamedValue<Axes::Z<T>, Literal {"Axes::Z"} + SuffixOf<T>(), "Cardinal Z axis">,
-
       NamedValue<Axes::Forward<T>,  Literal {"Cardinal::Forward"} + SuffixOf<T>(),  "Cardinal forward direction">,
       NamedValue<Axes::Backward<T>, Literal {"Cardinal::Backward"} + SuffixOf<T>(), "Cardinal backward direction">,
       NamedValue<Axes::Up<T>,       Literal {"Cardinal::Up"} + SuffixOf<T>(),       "Cardinal upward direction">,
@@ -828,9 +864,6 @@ namespace Langulus::CTTI
    /// 2-component constants                                                  
    template<CT::Number T, int DEFAULT>
    struct DefineConstant<Math::TVector<T, 2, DEFAULT>> : Types<
-      NamedValue<Axes::X<T>, Literal {"Axes::X"} + SuffixOf<T>(), "Cardinal X axis">,
-      NamedValue<Axes::Y<T>, Literal {"Axes::Y"} + SuffixOf<T>(), "Cardinal Y axis">,
-
       NamedValue<Axes::Up<T>,       Literal {"Cardinal::Up"} + SuffixOf<T>(),     "Cardinal upward direction">,
       NamedValue<Axes::Down<T>,     Literal {"Cardinal::Down"} + SuffixOf<T>(),   "Cardinal downward direction">,
       NamedValue<Axes::Right<T>,    Literal {"Cardinal::Right"} + SuffixOf<T>(), "Cardinal right direction">,
@@ -842,8 +875,6 @@ namespace Langulus::CTTI
    /// 1-component constants                                                  
    template<CT::Number T, int DEFAULT>
    struct DefineConstant<Math::TVector<T, 1, DEFAULT>> : Types<
-      NamedValue<Axes::X<T>,        Literal {"Axes::X"} + SuffixOf<T>(),         "Cardinal X axis">,
-
       NamedValue<Axes::Right<T>,    Literal {"Cardinal::Right"} + SuffixOf<T>(), "Cardinal right direction">,
       NamedValue<Axes::Left<T>,     Literal {"Cardinal::Left"} + SuffixOf<T>(),  "Cardinal left direction">,
 

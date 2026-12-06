@@ -156,17 +156,40 @@ namespace Langulus::Math
       using CTTI_Range      = Yup;
       using CTTI_Normalized = Maybe<CT::Normalized<T>>;
       using CTTI_Typed      = ScalarType;
-      using CTTI_Vector     = No;
+      //using CTTI_Vector     = No;
       using CTTI_Array      = Yes<ScalarCount>;
       using CTTI_Named      = Yes<GenerateToken()>;
       using CTTI_POD        = Maybe<CT::POD<T>>;
       using CTTI_Nullable   = Maybe<CT::Nullable<T>>;
       using CTTI_Members    = Members<&TRange::mMin, &TRange::mMax>;
+      using CTTI_ContiguousLayoutOwner = TRange;
       using CTTI_Bases      = Types<
          RangeOfSize<(ScalarCount > 1 ? ScalarCount / 2 : 1)>,
          RangeOfType<ScalarType>,
          ScalarType
       >;
+
+      static consteval bool CTTI_ContiguousLayout() {
+         if constexpr (not ::std::is_standard_layout_v<TRange>
+         or not requires { typename T::CTTI_ContiguousLayoutOwner; })
+            return false;
+         else {
+            using PointOwner = typename T::CTTI_ContiguousLayoutOwner;
+            if constexpr (not Same<T, PointOwner> and not ::std::derived_from<T, PointOwner>)
+               return false;
+            else
+               return PointOwner::CTTI_ContiguousLayout()
+                  and Same<TypeOf<PointOwner>, ScalarType>
+                  and ExtentOf<PointOwner> == ExtentOf<T>
+                  and CoalescedType::CTTI_ContiguousLayout()
+                  and sizeof(T) == ExtentOf<T> * sizeof(ScalarType)
+                  and sizeof(TRange) == 2 * sizeof(T)
+                  and offsetof(TRange, mMinMax) == 0
+                  and offsetof(TRange, mMin) == 0
+                  and offsetof(TRange, mMax) == sizeof(T)
+                  and Same<MembersOf<TRange>, Members<&TRange::mMin, &TRange::mMax>>;
+         }
+      }
 
    public:
       constexpr TRange() noexcept = default;
@@ -192,7 +215,8 @@ namespace Langulus::Math
 
       template<class SELF>
       explicit operator Annies::Text(this SELF const& self);
-      /*explicit operator Flow::Code() const;*/
+      template<class SELF>
+      explicit operator Flow::Code(this SELF const& self);
 
       constexpr auto Embrace(auto const&...) noexcept -> TRange&;
       constexpr auto Intersect(const CT::Range auto&) const noexcept -> TRange;
@@ -256,7 +280,7 @@ namespace Langulus::Math
 #undef TEMPLATE
 #undef TME
 
-LANGULUS_MORPHISM_CONCEPT(CT::Range, Annies::Text);
+LANGULUS_MORPHISM_CONCEPT(CT::Range, Annies::Text, Flow::Code);
 
 namespace Langulus::Ranges
 {
@@ -300,4 +324,3 @@ namespace Langulus::CTTI
       NamedValue<Ranges::Right,  "Ranges::Rightside", "A canonical `on the right and beyond` range">
    > {};
 }
-

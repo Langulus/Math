@@ -66,8 +66,8 @@ namespace Langulus::CTTI
          }
          else {
             // Hard path - we must attempt conversion to LHS            
-            auto converted = rhs.template ConvertTo<LHS>();
-            if (not converted)
+            TMany<LHS> converted;
+            if (rhs.ConvertTo(converted) != rhs.GetCount())
                return false;
 
             Inner(result, converted.GetRaw(), converted.GetCount());

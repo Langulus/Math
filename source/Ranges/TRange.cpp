@@ -6,6 +6,7 @@
 /// SPDX-License-Identifier: GPL-3.0-or-later                                 
 ///                                                                           
 #include <Langulus/Text.hpp>
+#include <Langulus/Code.hpp>
 #include <Langulus/Ranges/TRange.hpp>
 #include <Langulus/Annies/Functional/Compare.hpp>
 

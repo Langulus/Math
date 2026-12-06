@@ -79,8 +79,8 @@ namespace Langulus::Math
       using CTTI_Nullable     = No;
       using CTTI_Bases        = Types<Base, Quaternion>;
       using CTTI_Quaternion   = Yup;
-      using CTTI_Vector       = No;
-      using CTTI_CustomVector = No;
+      //using CTTI_Vector       = No;
+      using CTTI_CustomVector = No; // Needed to counter inherited trait
 
       using Base::Base;
       using Base::operator =;

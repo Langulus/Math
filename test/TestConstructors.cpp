@@ -5,14 +5,13 @@
 ///                                                                           
 /// SPDX-License-Identifier: GPL-3.0-or-later                                 
 ///                                                                           
-#include <Langulus/Math/Vector.hpp>
 #include "Common.hpp"
+#include <Langulus/Math/Vector.hpp>
 
 
-TEMPLATE_TEST_CASE("Vector static creation from code", "[vec]",
-   Vec1, Vec2, Vec3, Vec4
+TEST_CASE_TEMPLATE("Vector static creation from code", TestType, Vec1, Vec2, Vec3, Vec4
 ) {
-   Allocator::State memoryState;
+   MemoryState memoryState;
 
    GIVEN("Default construction") {
       const Code code = Code {NameOf<TestType>()} + "()";

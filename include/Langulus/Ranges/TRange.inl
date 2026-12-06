@@ -171,23 +171,11 @@ namespace Langulus::Math
       return *new (this) TRange {PointType {c}};
    }
 
-   /// Serialize to code                                                      
-   /*TEMPLATE() LANGULUS(INLINED)
-   TME()::operator Flow::Code() const {
-      using Flow::Code;
-      Code result;
-      result += NameOf<TRange>();
-      result += Code::Operator::OpenScope;
-         result += mMin.operator Code();
-         result += ", ";
-         result += mMax.operator Code();
-      result += Code::Operator::CloseScope;
-      return result;
-   }*/
-
-   /// Serialize to text                                                      
-   TEMPLATE() template<class SELF> LANGULUS(INLINED)
-   TME()::operator Annies::Text(this SELF const& self) {
+#ifdef LANGULUS_TEXT_INCLUDED
+   /// Write the body of the vector (reused in vector specializations)     
+   ///   @return the resulting body                                        
+   TEMPLATE() template<class SELF>
+   TME()::operator Annies::Text (this SELF const& self) {
       using Annies::Text;
       Text result;
       result += MetaDataOf<SELF>();
@@ -198,6 +186,16 @@ namespace Langulus::Math
       result += Serial::CloseScope.Token;
       return result;
    }
+#endif
+
+#ifdef LANGULUS_CODE_INCLUDED
+   /// Write the body of the vector (reused in vector specializations)     
+   ///   @return the resulting body                                        
+   TEMPLATE() template<class SELF>
+   TME()::operator Flow::Code (this SELF const& self) {
+      return self.operator Annies::Text();
+   }
+#endif
 
    /// Incorporate a point into the range                                     
    TEMPLATE() LANGULUS(INLINED)
@@ -576,14 +574,15 @@ namespace Langulus::Math
    }
 
    /// Range == Vector                                                        
-   constexpr auto operator == (CT::Range auto const& lhs, CT::CustomVector auto const& rhs) noexcept {
-      using R = Deref<decltype(lhs)>;
-      return SIMD::Equals(lhs.mMinMax, typename R::CoalescedType {rhs});
+   template<CT::Range LHS, CT::CustomVector RHS> 
+   constexpr auto operator == (LHS const& lhs, RHS const& rhs) noexcept requires (ExtentOf<RHS> > 1) {
+      return SIMD::Equals(lhs.mMinMax, typename LHS::CoalescedType {rhs});
    }
 
    /// Vector == Range                                                        
-   constexpr auto operator == (CT::CustomVector auto const& lhs, CT::Range auto const& rhs) noexcept {
-      return rhs == lhs;
+   template<CT::Range RHS, CT::CustomVector LHS> 
+   constexpr auto operator == (LHS const& lhs, RHS const& rhs) noexcept requires (ExtentOf<LHS> > 1) {
+      return SIMD::Equals(typename RHS::CoalescedType {lhs}, rhs.mMinMax);
    }
 
    constexpr auto operator != (CT::Range auto const& lhs, CT::Range auto const& rhs) noexcept {

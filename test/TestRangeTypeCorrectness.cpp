@@ -5,292 +5,73 @@
 ///                                                                           
 /// SPDX-License-Identifier: GPL-3.0-or-later                                 
 ///                                                                           
-#include <Langulus/Math/Range.hpp>
 #include "Common.hpp"
+#include <Langulus/Math/Range.hpp>
+#include <Langulus/Math/Normal.hpp>
 
+namespace
+{
+   struct DifferentlyTypedVector : TVec<float, 2> {
+      using CTTI_Typed = int32_t;
+   };
 
-TEMPLATE_TEST_CASE("Range interpretation", "[metadata]", 
-	Range2u8,
-   Range2u16,
-   Range2u32,
-   Range2u64, 
-	Range2i8,
-   Range2i16,
-   Range2i32,
-   Range2i64, 
-	Range2f,
-   Range2d
-) {
-	GIVEN("Range interpreted as A::Number") {
-		auto meta = MetaOf<TestType>();
-
-		REQUIRE(meta);
-		REQUIRE(		meta->template CastsTo<A::Number>( ));
-		REQUIRE(not meta->template CastsTo<A::Number>(1));
-		REQUIRE(not meta->template CastsTo<A::Number>(2));
-		REQUIRE(not meta->template CastsTo<A::Number>(3));
-		REQUIRE(    meta->template CastsTo<A::Number>(4));
-	}
+   static_assert(not TRange<DifferentlyTypedVector>::CTTI_ContiguousLayout());
+   static_assert(TRange<Normal2f>::CTTI_ContiguousLayout());
 }
 
-TEMPLATE_TEST_CASE("Padding and alignment checks for ranges", "[sizes]", ALL_TYPES) {
-	using T = TestType;
+TEST_CASE_TEMPLATE("Range interpretation", T, ALL_TYPES) {
+   GIVEN("A range") {
+      WHEN("Interpreted as number") {
+         Values<1,2,3,4,7>::ForEach([]<int S> {
+            CAPTURE(S);
+            auto meta = MetaOf<TRange<TVec<T, S>>>();
+            REQUIRE(meta);
+            const auto number = MetaDataOf<AbstractNumber>();
+            const auto scalar = MetaDataOf<T>();
+            CHECK_FALSE(meta.CastsTo(number));
+            CHECK(meta.CastsTo(number, 2*S));
+            CHECK(meta.CastsTo(number, 1) == (2*S == 1));
+            CHECK(meta.CastsTo(number, 2) == (2*S == 2));
+            CHECK(meta.CastsTo(number, 3) == (2*S == 3));
+            CHECK(meta.CastsTo(number, 4) == (2*S == 4));
+            CHECK(meta.CastsTo(scalar, 2*S, true));
+            CHECK_FALSE(meta.CastsTo(scalar, 2*S + 1, true));
+            CHECK(MetaDataOf<const TRange<TVec<T, S>>>().CastsTo(number, 2*S));
+         });
+      }
 
-	REQUIRE(sizeof(TRange<TVec<T, 1>>) == sizeof(T) * 1 * 2);
-	REQUIRE(sizeof(TRange<TVec<T, 2>>) == sizeof(T) * 2 * 2);
-	REQUIRE(sizeof(TRange<TVec<T, 3>>) == sizeof(T) * 3 * 2);
-	REQUIRE(sizeof(TRange<TVec<T, 4>>) == sizeof(T) * 4 * 2);
+      Values<1,2,3,4,7>::ForEach([]<int S> {
+         using V = TVec<T, S>;
+         using R = TRange<V>;
+         static_assert(R::CTTI_ContiguousLayout());
+         static_assert(sizeof(R) == sizeof(T) * S * 2);
+         static_assert(sizeof(R[12]) == sizeof(T) * S * 24);
+         static_assert(CT::Range<R>);
+         static_assert(not CT::BoundedArray<R>);
+         static_assert(CT::Array<R>);
+         static_assert(ExtentOf<R> == 2*S);
+         static_assert(ExtentOf<R[12]> == 12);
+         static_assert(AllExtentsOf<R[12]> == 24*S);
+         static_assert(AllExtentsOf<R[8][4]> == 64*S);
+         static_assert(Exact<LosslessRange<R, V>, R>);
+         static_assert(Exact<LosslessRange<V, R>, R>);
 
-	REQUIRE(sizeof(TRange<TVec<T, 1>>[12]) == sizeof(TRange<TVec<T, 4>>[3]));
-	REQUIRE(sizeof(TRange<TVec<T, 1>>[12]) == sizeof(TRange<TVec<T, 3>>[4]));
-	REQUIRE(sizeof(TRange<TVec<T, 1>>[12]) == sizeof(TRange<TVec<T, 2>>[6]));
-	REQUIRE(sizeof(TRange<TVec<T, 2>>[12]) == sizeof(TRange<TVec<T, 3>>[8]));
-	REQUIRE(sizeof(TRange<TVec<T, 2>>[12]) == sizeof(TRange<TVec<T, 4>>[6]));
-	REQUIRE(sizeof(TRange<TVec<T, 3>>[ 8]) == sizeof(TRange<TVec<T, 4>>[6]));
-}
-
-TEST_CASE("ExtentOf checks for ranges", "[ExtentOf]") {
-   using T = float;
-
-   static_assert(ExtentOf<TRange<TVec<T, 1>>> == 2);
-   static_assert(ExtentOf<TRange<TVec<T, 2>>> == 4);
-   static_assert(ExtentOf<TRange<TVec<T, 3>>> == 6);
-   static_assert(ExtentOf<TRange<TVec<T, 4>>> == 8);
-
-   static_assert(ExtentOf<TRange<TVec<T, 1>>[12]> == 12*2);
-   static_assert(ExtentOf<TRange<TVec<T, 1>>[12]> == 12*2);
-   static_assert(ExtentOf<TRange<TVec<T, 1>>[12]> == 12*2);
-   static_assert(ExtentOf<TRange<TVec<T, 2>>[12]> == 24*2);
-   static_assert(ExtentOf<TRange<TVec<T, 2>>[12]> == 24*2);
-   static_assert(ExtentOf<TRange<TVec<T, 3>>[ 8]> == 24*2);
-}
-
-TEST_CASE("Lossless checks for ranges against vectors", "[lossless]") {
-   static_assert(CT::Exact<Lossless<TRange<Vec2u8>  , Vec2u8 >, Vec2u8::ArrayType >);
-   static_assert(CT::Exact<Lossless<TRange<Vec2u8>  , Vec2u16>, Vec2u16::ArrayType>);
-   static_assert(CT::Exact<Lossless<TRange<Vec2u8>  , Vec2u32>, Vec2u32::ArrayType>);
-   static_assert(CT::Exact<Lossless<TRange<Vec2u8>  , Vec2u64>, Vec2u64::ArrayType>);
-   static_assert(CT::Exact<Lossless<TRange<Vec2u8>  , Vec2i8 >, Vec2i8::ArrayType >);
-   static_assert(CT::Exact<Lossless<TRange<Vec2u8>  , Vec2i16>, Vec2i16::ArrayType>);
-   static_assert(CT::Exact<Lossless<TRange<Vec2u8>  , Vec2i32>, Vec2i32::ArrayType>);
-   static_assert(CT::Exact<Lossless<TRange<Vec2u8>  , Vec2i64>, Vec2i64::ArrayType>);
-   static_assert(CT::Exact<Lossless<TRange<Vec2u8>  , Vec2f  >, Vec2f::ArrayType  >);
-   static_assert(CT::Exact<Lossless<TRange<Vec2u8>  , Vec2d  >, Vec2d::ArrayType  >);
-
-   static_assert(CT::Exact<Lossless<TRange<Vec2u16> , Vec2u8 >, Vec2u16::ArrayType>);
-   static_assert(CT::Exact<Lossless<TRange<Vec2u16> , Vec2u16>, Vec2u16::ArrayType>);
-   static_assert(CT::Exact<Lossless<TRange<Vec2u16> , Vec2u32>, Vec2u32::ArrayType>);
-   static_assert(CT::Exact<Lossless<TRange<Vec2u16> , Vec2u64>, Vec2u64::ArrayType>);
-   static_assert(CT::Exact<Lossless<TRange<Vec2u16> , Vec2i8 >, Vec2i16::ArrayType>);
-   static_assert(CT::Exact<Lossless<TRange<Vec2u16> , Vec2i16>, Vec2i16::ArrayType>);
-   static_assert(CT::Exact<Lossless<TRange<Vec2u16> , Vec2i32>, Vec2i32::ArrayType>);
-   static_assert(CT::Exact<Lossless<TRange<Vec2u16> , Vec2i64>, Vec2i64::ArrayType>);
-   static_assert(CT::Exact<Lossless<TRange<Vec2u16> , Vec2f  >, Vec2f::ArrayType  >);
-   static_assert(CT::Exact<Lossless<TRange<Vec2u16> , Vec2d  >, Vec2d::ArrayType  >);
-
-   static_assert(CT::Exact<Lossless<TRange<Vec2u32> , Vec2u8 >, Vec2u32::ArrayType>);
-   static_assert(CT::Exact<Lossless<TRange<Vec2u32> , Vec2u16>, Vec2u32::ArrayType>);
-   static_assert(CT::Exact<Lossless<TRange<Vec2u32> , Vec2u32>, Vec2u32::ArrayType>);
-   static_assert(CT::Exact<Lossless<TRange<Vec2u32> , Vec2u64>, Vec2u64::ArrayType>);
-   static_assert(CT::Exact<Lossless<TRange<Vec2u32> , Vec2i8 >, Vec2i32::ArrayType>);
-   static_assert(CT::Exact<Lossless<TRange<Vec2u32> , Vec2i16>, Vec2i32::ArrayType>);
-   static_assert(CT::Exact<Lossless<TRange<Vec2u32> , Vec2i32>, Vec2i32::ArrayType>);
-   static_assert(CT::Exact<Lossless<TRange<Vec2u32> , Vec2i64>, Vec2i64::ArrayType>);
-   static_assert(CT::Exact<Lossless<TRange<Vec2u32> , Vec2f  >, Vec2f::ArrayType  >);
-   static_assert(CT::Exact<Lossless<TRange<Vec2u32> , Vec2d  >, Vec2d::ArrayType  >);
-
-   static_assert(CT::Exact<Lossless<TRange<Vec2u64> , Vec2u8 >, Vec2u64::ArrayType>);
-   static_assert(CT::Exact<Lossless<TRange<Vec2u64> , Vec2u16>, Vec2u64::ArrayType>);
-   static_assert(CT::Exact<Lossless<TRange<Vec2u64> , Vec2u32>, Vec2u64::ArrayType>);
-   static_assert(CT::Exact<Lossless<TRange<Vec2u64> , Vec2u64>, Vec2u64::ArrayType>);
-   static_assert(CT::Exact<Lossless<TRange<Vec2u64> , Vec2i8 >, Vec2i64::ArrayType>);
-   static_assert(CT::Exact<Lossless<TRange<Vec2u64> , Vec2i16>, Vec2i64::ArrayType>);
-   static_assert(CT::Exact<Lossless<TRange<Vec2u64> , Vec2i32>, Vec2i64::ArrayType>);
-   static_assert(CT::Exact<Lossless<TRange<Vec2u64> , Vec2i64>, Vec2i64::ArrayType>);
-   static_assert(CT::Exact<Lossless<TRange<Vec2u64> , Vec2f  >, Vec2f::ArrayType  >);
-   static_assert(CT::Exact<Lossless<TRange<Vec2u64> , Vec2d  >, Vec2d::ArrayType  >);
-
-
-   static_assert(CT::Exact<Lossless<TRange<Vec2i8>  , Vec2u8 >, Vec2i8::ArrayType >);
-   static_assert(CT::Exact<Lossless<TRange<Vec2i8>  , Vec2u16>, Vec2i16::ArrayType>);
-   static_assert(CT::Exact<Lossless<TRange<Vec2i8>  , Vec2u32>, Vec2i32::ArrayType>);
-   static_assert(CT::Exact<Lossless<TRange<Vec2i8>  , Vec2u64>, Vec2i64::ArrayType>);
-   static_assert(CT::Exact<Lossless<TRange<Vec2i8>  , Vec2i8 >, Vec2i8::ArrayType >);
-   static_assert(CT::Exact<Lossless<TRange<Vec2i8>  , Vec2i16>, Vec2i16::ArrayType>);
-   static_assert(CT::Exact<Lossless<TRange<Vec2i8>  , Vec2i32>, Vec2i32::ArrayType>);
-   static_assert(CT::Exact<Lossless<TRange<Vec2i8>  , Vec2i64>, Vec2i64::ArrayType>);
-   static_assert(CT::Exact<Lossless<TRange<Vec2i8>  , Vec2f  >, Vec2f::ArrayType  >);
-   static_assert(CT::Exact<Lossless<TRange<Vec2i8>  , Vec2d  >, Vec2d::ArrayType  >);
-
-   static_assert(CT::Exact<Lossless<TRange<Vec2i16> , Vec2u8 >, Vec2i16::ArrayType>);
-   static_assert(CT::Exact<Lossless<TRange<Vec2i16> , Vec2u16>, Vec2i16::ArrayType>);
-   static_assert(CT::Exact<Lossless<TRange<Vec2i16> , Vec2u32>, Vec2i32::ArrayType>);
-   static_assert(CT::Exact<Lossless<TRange<Vec2i16> , Vec2u64>, Vec2i64::ArrayType>);
-   static_assert(CT::Exact<Lossless<TRange<Vec2i16> , Vec2i8 >, Vec2i16::ArrayType>);
-   static_assert(CT::Exact<Lossless<TRange<Vec2i16> , Vec2i16>, Vec2i16::ArrayType>);
-   static_assert(CT::Exact<Lossless<TRange<Vec2i16> , Vec2i32>, Vec2i32::ArrayType>);
-   static_assert(CT::Exact<Lossless<TRange<Vec2i16> , Vec2i64>, Vec2i64::ArrayType>);
-   static_assert(CT::Exact<Lossless<TRange<Vec2i16> , Vec2f  >, Vec2f::ArrayType  >);
-   static_assert(CT::Exact<Lossless<TRange<Vec2i16> , Vec2d  >, Vec2d::ArrayType  >);
-
-   static_assert(CT::Exact<Lossless<TRange<Vec2i32> , Vec2u8 >, Vec2i32::ArrayType>);
-   static_assert(CT::Exact<Lossless<TRange<Vec2i32> , Vec2u16>, Vec2i32::ArrayType>);
-   static_assert(CT::Exact<Lossless<TRange<Vec2i32> , Vec2u32>, Vec2i32::ArrayType>);
-   static_assert(CT::Exact<Lossless<TRange<Vec2i32> , Vec2u64>, Vec2i64::ArrayType>);
-   static_assert(CT::Exact<Lossless<TRange<Vec2i32> , Vec2i8 >, Vec2i32::ArrayType>);
-   static_assert(CT::Exact<Lossless<TRange<Vec2i32> , Vec2i16>, Vec2i32::ArrayType>);
-   static_assert(CT::Exact<Lossless<TRange<Vec2i32> , Vec2i32>, Vec2i32::ArrayType>);
-   static_assert(CT::Exact<Lossless<TRange<Vec2i32> , Vec2i64>, Vec2i64::ArrayType>);
-   static_assert(CT::Exact<Lossless<TRange<Vec2i32> , Vec2f  >, Vec2f::ArrayType  >);
-   static_assert(CT::Exact<Lossless<TRange<Vec2i32> , Vec2d  >, Vec2d::ArrayType  >);
-
-   static_assert(CT::Exact<Lossless<TRange<Vec2i64> , Vec2u8 >, Vec2i64::ArrayType>);
-   static_assert(CT::Exact<Lossless<TRange<Vec2i64> , Vec2u16>, Vec2i64::ArrayType>);
-   static_assert(CT::Exact<Lossless<TRange<Vec2i64> , Vec2u32>, Vec2i64::ArrayType>);
-   static_assert(CT::Exact<Lossless<TRange<Vec2i64> , Vec2u64>, Vec2i64::ArrayType>);
-   static_assert(CT::Exact<Lossless<TRange<Vec2i64> , Vec2i8 >, Vec2i64::ArrayType>);
-   static_assert(CT::Exact<Lossless<TRange<Vec2i64> , Vec2i16>, Vec2i64::ArrayType>);
-   static_assert(CT::Exact<Lossless<TRange<Vec2i64> , Vec2i32>, Vec2i64::ArrayType>);
-   static_assert(CT::Exact<Lossless<TRange<Vec2i64> , Vec2i64>, Vec2i64::ArrayType>);
-   static_assert(CT::Exact<Lossless<TRange<Vec2i64> , Vec2f  >, Vec2f::ArrayType  >);
-   static_assert(CT::Exact<Lossless<TRange<Vec2i64> , Vec2d  >, Vec2d::ArrayType  >);
-
-
-   static_assert(CT::Exact<Lossless<TRange<Vec2f>   , Vec2u8 >, Vec2f::ArrayType  >);
-   static_assert(CT::Exact<Lossless<TRange<Vec2f>   , Vec2u16>, Vec2f::ArrayType  >);
-   static_assert(CT::Exact<Lossless<TRange<Vec2f>   , Vec2u32>, Vec2f::ArrayType  >);
-   static_assert(CT::Exact<Lossless<TRange<Vec2f>   , Vec2u64>, Vec2f::ArrayType  >);
-   static_assert(CT::Exact<Lossless<TRange<Vec2f>   , Vec2i8 >, Vec2f::ArrayType  >);
-   static_assert(CT::Exact<Lossless<TRange<Vec2f>   , Vec2i16>, Vec2f::ArrayType  >);
-   static_assert(CT::Exact<Lossless<TRange<Vec2f>   , Vec2i32>, Vec2f::ArrayType  >);
-   static_assert(CT::Exact<Lossless<TRange<Vec2f>   , Vec2i64>, Vec2f::ArrayType  >);
-   static_assert(CT::Exact<Lossless<TRange<Vec2f>   , Vec2f  >, Vec2f::ArrayType  >);
-   static_assert(CT::Exact<Lossless<TRange<Vec2f>   , Vec2d  >, Vec2d::ArrayType  >);
-
-
-   static_assert(CT::Exact<Lossless<TRange<Vec2d>   , Vec2u8 >, Vec2d::ArrayType  >);
-   static_assert(CT::Exact<Lossless<TRange<Vec2d>   , Vec2u16>, Vec2d::ArrayType  >);
-   static_assert(CT::Exact<Lossless<TRange<Vec2d>   , Vec2u32>, Vec2d::ArrayType  >);
-   static_assert(CT::Exact<Lossless<TRange<Vec2d>   , Vec2u64>, Vec2d::ArrayType  >);
-   static_assert(CT::Exact<Lossless<TRange<Vec2d>   , Vec2i8 >, Vec2d::ArrayType  >);
-   static_assert(CT::Exact<Lossless<TRange<Vec2d>   , Vec2i16>, Vec2d::ArrayType  >);
-   static_assert(CT::Exact<Lossless<TRange<Vec2d>   , Vec2i32>, Vec2d::ArrayType  >);
-   static_assert(CT::Exact<Lossless<TRange<Vec2d>   , Vec2i64>, Vec2d::ArrayType  >);
-   static_assert(CT::Exact<Lossless<TRange<Vec2d>   , Vec2f  >, Vec2d::ArrayType  >);
-   static_assert(CT::Exact<Lossless<TRange<Vec2d>   , Vec2d  >, Vec2d::ArrayType  >);
-}
-
-TEST_CASE("LosslessRange checks", "[lossless]") {
-   static_assert(CT::Exact<LosslessRange<TRange<Vec2u8> , Vec2u8 >, TRange<Vec2u8 >>);
-   static_assert(CT::Exact<LosslessRange<TRange<Vec2u8> , Vec2u16>, TRange<Vec2u16>>);
-   static_assert(CT::Exact<LosslessRange<TRange<Vec2u8> , Vec2u32>, TRange<Vec2u32>>);
-   static_assert(CT::Exact<LosslessRange<TRange<Vec2u8> , Vec2u64>, TRange<Vec2u64>>);
-   static_assert(CT::Exact<LosslessRange<TRange<Vec2u8> , Vec2i8 >, TRange<Vec2i8 >>);
-   static_assert(CT::Exact<LosslessRange<TRange<Vec2u8> , Vec2i16>, TRange<Vec2i16>>);
-   static_assert(CT::Exact<LosslessRange<TRange<Vec2u8> , Vec2i32>, TRange<Vec2i32>>);
-   static_assert(CT::Exact<LosslessRange<TRange<Vec2u8> , Vec2i64>, TRange<Vec2i64>>);
-   static_assert(CT::Exact<LosslessRange<TRange<Vec2u8> , Vec2f  >, TRange<Vec2f  >>);
-   static_assert(CT::Exact<LosslessRange<TRange<Vec2u8> , Vec2d  >, TRange<Vec2d  >>);
-
-   static_assert(CT::Exact<LosslessRange<TRange<Vec2u16>, Vec2u8 >, TRange<Vec2u16>>);
-   static_assert(CT::Exact<LosslessRange<TRange<Vec2u16>, Vec2u16>, TRange<Vec2u16>>);
-   static_assert(CT::Exact<LosslessRange<TRange<Vec2u16>, Vec2u32>, TRange<Vec2u32>>);
-   static_assert(CT::Exact<LosslessRange<TRange<Vec2u16>, Vec2u64>, TRange<Vec2u64>>);
-   static_assert(CT::Exact<LosslessRange<TRange<Vec2u16>, Vec2i8 >, TRange<Vec2i16>>);
-   static_assert(CT::Exact<LosslessRange<TRange<Vec2u16>, Vec2i16>, TRange<Vec2i16>>);
-   static_assert(CT::Exact<LosslessRange<TRange<Vec2u16>, Vec2i32>, TRange<Vec2i32>>);
-   static_assert(CT::Exact<LosslessRange<TRange<Vec2u16>, Vec2i64>, TRange<Vec2i64>>);
-   static_assert(CT::Exact<LosslessRange<TRange<Vec2u16>, Vec2f  >, TRange<Vec2f  >>);
-   static_assert(CT::Exact<LosslessRange<TRange<Vec2u16>, Vec2d  >, TRange<Vec2d  >>);
-
-   static_assert(CT::Exact<LosslessRange<TRange<Vec2u32>, Vec2u8 >, TRange<Vec2u32>>);
-   static_assert(CT::Exact<LosslessRange<TRange<Vec2u32>, Vec2u16>, TRange<Vec2u32>>);
-   static_assert(CT::Exact<LosslessRange<TRange<Vec2u32>, Vec2u32>, TRange<Vec2u32>>);
-   static_assert(CT::Exact<LosslessRange<TRange<Vec2u32>, Vec2u64>, TRange<Vec2u64>>);
-   static_assert(CT::Exact<LosslessRange<TRange<Vec2u32>, Vec2i8 >, TRange<Vec2i32>>);
-   static_assert(CT::Exact<LosslessRange<TRange<Vec2u32>, Vec2i16>, TRange<Vec2i32>>);
-   static_assert(CT::Exact<LosslessRange<TRange<Vec2u32>, Vec2i32>, TRange<Vec2i32>>);
-   static_assert(CT::Exact<LosslessRange<TRange<Vec2u32>, Vec2i64>, TRange<Vec2i64>>);
-   static_assert(CT::Exact<LosslessRange<TRange<Vec2u32>, Vec2f  >, TRange<Vec2f  >>);
-   static_assert(CT::Exact<LosslessRange<TRange<Vec2u32>, Vec2d  >, TRange<Vec2d  >>);
-
-   static_assert(CT::Exact<LosslessRange<TRange<Vec2u64>, Vec2u8 >, TRange<Vec2u64>>);
-   static_assert(CT::Exact<LosslessRange<TRange<Vec2u64>, Vec2u16>, TRange<Vec2u64>>);
-   static_assert(CT::Exact<LosslessRange<TRange<Vec2u64>, Vec2u32>, TRange<Vec2u64>>);
-   static_assert(CT::Exact<LosslessRange<TRange<Vec2u64>, Vec2u64>, TRange<Vec2u64>>);
-   static_assert(CT::Exact<LosslessRange<TRange<Vec2u64>, Vec2i8 >, TRange<Vec2i64>>);
-   static_assert(CT::Exact<LosslessRange<TRange<Vec2u64>, Vec2i16>, TRange<Vec2i64>>);
-   static_assert(CT::Exact<LosslessRange<TRange<Vec2u64>, Vec2i32>, TRange<Vec2i64>>);
-   static_assert(CT::Exact<LosslessRange<TRange<Vec2u64>, Vec2i64>, TRange<Vec2i64>>);
-   static_assert(CT::Exact<LosslessRange<TRange<Vec2u64>, Vec2f  >, TRange<Vec2f  >>);
-   static_assert(CT::Exact<LosslessRange<TRange<Vec2u64>, Vec2d  >, TRange<Vec2d  >>);
-
-
-   static_assert(CT::Exact<LosslessRange<TRange<Vec2i8> , Vec2u8 >, TRange<Vec2i8 >>);
-   static_assert(CT::Exact<LosslessRange<TRange<Vec2i8> , Vec2u16>, TRange<Vec2i16>>);
-   static_assert(CT::Exact<LosslessRange<TRange<Vec2i8> , Vec2u32>, TRange<Vec2i32>>);
-   static_assert(CT::Exact<LosslessRange<TRange<Vec2i8> , Vec2u64>, TRange<Vec2i64>>);
-   static_assert(CT::Exact<LosslessRange<TRange<Vec2i8> , Vec2i8 >, TRange<Vec2i8 >>);
-   static_assert(CT::Exact<LosslessRange<TRange<Vec2i8> , Vec2i16>, TRange<Vec2i16>>);
-   static_assert(CT::Exact<LosslessRange<TRange<Vec2i8> , Vec2i32>, TRange<Vec2i32>>);
-   static_assert(CT::Exact<LosslessRange<TRange<Vec2i8> , Vec2i64>, TRange<Vec2i64>>);
-   static_assert(CT::Exact<LosslessRange<TRange<Vec2i8> , Vec2f  >, TRange<Vec2f  >>);
-   static_assert(CT::Exact<LosslessRange<TRange<Vec2i8> , Vec2d  >, TRange<Vec2d  >>);
-
-   static_assert(CT::Exact<LosslessRange<TRange<Vec2i16>, Vec2u8 >, TRange<Vec2i16>>);
-   static_assert(CT::Exact<LosslessRange<TRange<Vec2i16>, Vec2u16>, TRange<Vec2i16>>);
-   static_assert(CT::Exact<LosslessRange<TRange<Vec2i16>, Vec2u32>, TRange<Vec2i32>>);
-   static_assert(CT::Exact<LosslessRange<TRange<Vec2i16>, Vec2u64>, TRange<Vec2i64>>);
-   static_assert(CT::Exact<LosslessRange<TRange<Vec2i16>, Vec2i8 >, TRange<Vec2i16>>);
-   static_assert(CT::Exact<LosslessRange<TRange<Vec2i16>, Vec2i16>, TRange<Vec2i16>>);
-   static_assert(CT::Exact<LosslessRange<TRange<Vec2i16>, Vec2i32>, TRange<Vec2i32>>);
-   static_assert(CT::Exact<LosslessRange<TRange<Vec2i16>, Vec2i64>, TRange<Vec2i64>>);
-   static_assert(CT::Exact<LosslessRange<TRange<Vec2i16>, Vec2f  >, TRange<Vec2f  >>);
-   static_assert(CT::Exact<LosslessRange<TRange<Vec2i16>, Vec2d  >, TRange<Vec2d  >>);
-
-   static_assert(CT::Exact<LosslessRange<TRange<Vec2i32>, Vec2u8 >, TRange<Vec2i32>>);
-   static_assert(CT::Exact<LosslessRange<TRange<Vec2i32>, Vec2u16>, TRange<Vec2i32>>);
-   static_assert(CT::Exact<LosslessRange<TRange<Vec2i32>, Vec2u32>, TRange<Vec2i32>>);
-   static_assert(CT::Exact<LosslessRange<TRange<Vec2i32>, Vec2u64>, TRange<Vec2i64>>);
-   static_assert(CT::Exact<LosslessRange<TRange<Vec2i32>, Vec2i8 >, TRange<Vec2i32>>);
-   static_assert(CT::Exact<LosslessRange<TRange<Vec2i32>, Vec2i16>, TRange<Vec2i32>>);
-   static_assert(CT::Exact<LosslessRange<TRange<Vec2i32>, Vec2i32>, TRange<Vec2i32>>);
-   static_assert(CT::Exact<LosslessRange<TRange<Vec2i32>, Vec2i64>, TRange<Vec2i64>>);
-   static_assert(CT::Exact<LosslessRange<TRange<Vec2i32>, Vec2f  >, TRange<Vec2f  >>);
-   static_assert(CT::Exact<LosslessRange<TRange<Vec2i32>, Vec2d  >, TRange<Vec2d  >>);
-
-   static_assert(CT::Exact<LosslessRange<TRange<Vec2i64>, Vec2u8 >, TRange<Vec2i64>>);
-   static_assert(CT::Exact<LosslessRange<TRange<Vec2i64>, Vec2u16>, TRange<Vec2i64>>);
-   static_assert(CT::Exact<LosslessRange<TRange<Vec2i64>, Vec2u32>, TRange<Vec2i64>>);
-   static_assert(CT::Exact<LosslessRange<TRange<Vec2i64>, Vec2u64>, TRange<Vec2i64>>);
-   static_assert(CT::Exact<LosslessRange<TRange<Vec2i64>, Vec2i8 >, TRange<Vec2i64>>);
-   static_assert(CT::Exact<LosslessRange<TRange<Vec2i64>, Vec2i16>, TRange<Vec2i64>>);
-   static_assert(CT::Exact<LosslessRange<TRange<Vec2i64>, Vec2i32>, TRange<Vec2i64>>);
-   static_assert(CT::Exact<LosslessRange<TRange<Vec2i64>, Vec2i64>, TRange<Vec2i64>>);
-   static_assert(CT::Exact<LosslessRange<TRange<Vec2i64>, Vec2f  >, TRange<Vec2f  >>);
-   static_assert(CT::Exact<LosslessRange<TRange<Vec2i64>, Vec2d  >, TRange<Vec2d  >>);
-
-
-   static_assert(CT::Exact<LosslessRange<TRange<Vec2f>  , Vec2u8 >, TRange<Vec2f  >>);
-   static_assert(CT::Exact<LosslessRange<TRange<Vec2f>  , Vec2u16>, TRange<Vec2f  >>);
-   static_assert(CT::Exact<LosslessRange<TRange<Vec2f>  , Vec2u32>, TRange<Vec2f  >>);
-   static_assert(CT::Exact<LosslessRange<TRange<Vec2f>  , Vec2u64>, TRange<Vec2f  >>);
-   static_assert(CT::Exact<LosslessRange<TRange<Vec2f>  , Vec2i8 >, TRange<Vec2f  >>);
-   static_assert(CT::Exact<LosslessRange<TRange<Vec2f>  , Vec2i16>, TRange<Vec2f  >>);
-   static_assert(CT::Exact<LosslessRange<TRange<Vec2f>  , Vec2i32>, TRange<Vec2f  >>);
-   static_assert(CT::Exact<LosslessRange<TRange<Vec2f>  , Vec2i64>, TRange<Vec2f  >>);
-   static_assert(CT::Exact<LosslessRange<TRange<Vec2f>  , Vec2f  >, TRange<Vec2f  >>);
-   static_assert(CT::Exact<LosslessRange<TRange<Vec2f>  , Vec2d  >, TRange<Vec2d  >>);
-
-
-   static_assert(CT::Exact<LosslessRange<TRange<Vec2d>  , Vec2u8 >, TRange<Vec2d  >>);
-   static_assert(CT::Exact<LosslessRange<TRange<Vec2d>  , Vec2u16>, TRange<Vec2d  >>);
-   static_assert(CT::Exact<LosslessRange<TRange<Vec2d>  , Vec2u32>, TRange<Vec2d  >>);
-   static_assert(CT::Exact<LosslessRange<TRange<Vec2d>  , Vec2u64>, TRange<Vec2d  >>);
-   static_assert(CT::Exact<LosslessRange<TRange<Vec2d>  , Vec2i8 >, TRange<Vec2d  >>);
-   static_assert(CT::Exact<LosslessRange<TRange<Vec2d>  , Vec2i16>, TRange<Vec2d  >>);
-   static_assert(CT::Exact<LosslessRange<TRange<Vec2d>  , Vec2i32>, TRange<Vec2d  >>);
-   static_assert(CT::Exact<LosslessRange<TRange<Vec2d>  , Vec2i64>, TRange<Vec2d  >>);
-   static_assert(CT::Exact<LosslessRange<TRange<Vec2d>  , Vec2f  >, TRange<Vec2d  >>);
-   static_assert(CT::Exact<LosslessRange<TRange<Vec2d>  , Vec2d  >, TRange<Vec2d  >>);
+         if constexpr (S > 1) {
+            Values<0,1,2,3,4,5,6,7,8,9>::ForEach([]<int I> {
+               if constexpr (Exact<T, std::tuple_element_t<I, NumericTestTypes>>) {
+                  Values<0,1,2,3,4,5,6,7,8,9>::ForEach([]<int J> {
+                     using U = std::tuple_element_t<J, NumericTestTypes>;
+                     using Expected = std::tuple_element_t<NumericLossless[I][J], NumericTestTypes>;
+                     using V2 = TVec<U, S>;
+                     using ExpectedRange = TRange<TVec<Expected, S>>;
+                     static_assert(Exact<Lossless<R, V2>, Expected[S]>);
+                     static_assert(Exact<Lossless<V2, R>, Expected[S]>);
+                     static_assert(Exact<LosslessRange<R, V2>, ExpectedRange>);
+                     static_assert(Exact<LosslessRange<V2, R>, ExpectedRange>);
+                  });
+               }
+            });
+         }
+      });
+   }
 }

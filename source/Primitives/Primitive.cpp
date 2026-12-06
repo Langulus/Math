@@ -6,6 +6,8 @@
 /// SPDX-License-Identifier: GPL-3.0-or-later                                 
 ///                                                                           
 #include <Langulus/Text.hpp>
+#include <Langulus/Code.hpp>
+
 #include <Langulus/Primitives/TBox.hpp>
 #include <Langulus/Primitives/TCone.hpp>
 #include <Langulus/Primitives/TCylinder.hpp>
