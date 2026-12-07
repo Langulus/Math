@@ -8,7 +8,7 @@
 #pragma once
 #include "TNumber.hpp"
 #include "Dimension.hpp"
-#include <Langulus/Math/Tags.hpp>
+#include <Langulus/Math/ComponentTags.hpp>
 #include <Langulus/CT/Lossless.hpp>
 #include <Langulus/Annies/Functional/Describe.hpp>
 

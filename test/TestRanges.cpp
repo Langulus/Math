@@ -599,17 +599,17 @@ TEST_CASE_TEMPLATE("Ranges", TestType, TRange<Vec1i64 >,
             }
             else if constexpr (C == 4) {
                const auto serialized = SerializeCode(x);
-               const auto required = MetaDataOf<T>() + "(" + MetaDataOf<P>() + "(0, 5), " + MetaDataOf<P>() + "(2, 7))"_txt;
+               const auto required = MetaDataOf<T>() + "("_txt + MetaDataOf<P>() + "(0, 5), "_txt + MetaDataOf<P>() + "(2, 7))"_txt;
                REQUIRE(serialized == required);
             }
             else if constexpr (C == 6) {
                const auto serialized = SerializeCode(x);
-               const auto required = MetaDataOf<T>() + "(" + MetaDataOf<P>() + "(0, 5, 12), " + MetaDataOf<P>() + "(2, 7, 14))"_txt;
+               const auto required = MetaDataOf<T>() + "("_txt + MetaDataOf<P>() + "(0, 5, 12), "_txt + MetaDataOf<P>() + "(2, 7, 14))"_txt;
                REQUIRE(serialized == required);
             }
             else if constexpr (C == 8) {
                const auto serialized = SerializeCode(x);
-               const auto required = MetaDataOf<T>() + "(" + MetaDataOf<P>() + "(0, 5, 12, 1), " + MetaDataOf<P>() + "(2, 7, 14, 3))"_txt;
+               const auto required = MetaDataOf<T>() + "("_txt + MetaDataOf<P>() + "(0, 5, 12, 1), "_txt + MetaDataOf<P>() + "(2, 7, 14, 3))"_txt;
                REQUIRE(serialized == required);
             }
          }
@@ -698,31 +698,31 @@ TEST_CASE_TEMPLATE("Ranges", TestType, TRange<Vec1i64 >,
             }
             else if constexpr (C == 4) {
                if constexpr (CT::Normalized<T>) {
-                  const Code required = MetaDataOf<T>() + "(" + MetaDataOf<P>() + "(0, 1), " + MetaDataOf<P>() + "(0.27472076, 0.961524))"_txt;
+                  const Code required = MetaDataOf<T>() + "("_txt + MetaDataOf<P>() + "(0, 1), "_txt + MetaDataOf<P>() + "(0.27472076, 0.961524))"_txt;
                   REQUIRE(serialized == required);
                }
                else {
-                  const Code required = MetaDataOf<T>() + "(" + MetaDataOf<P>() + "(0, 5.00001), " + MetaDataOf<P>() + "(2, 7.00001))"_txt;
+                  const Code required = MetaDataOf<T>() + "("_txt + MetaDataOf<P>() + "(0, 5.00001), "_txt + MetaDataOf<P>() + "(2, 7.00001))"_txt;
                   REQUIRE(serialized == required);
                }
             }
             else if constexpr (C == 6) {
                if constexpr (CT::Normalized<T>) {
-                  const Code required = MetaDataOf<T>() + "(" + MetaDataOf<P>() + "(0, 0.37057337, -0.9288032), " + MetaDataOf<P>() + "(0.12304974, 0.43067473, -0.8940794))"_txt;
+                  const Code required = MetaDataOf<T>() + "("_txt + MetaDataOf<P>() + "(0, 0.37057337, -0.9288032), "_txt + MetaDataOf<P>() + "(0.12304974, 0.43067473, -0.8940794))"_txt;
                   REQUIRE(serialized == required);
                }
                else {
-                  const Code required = MetaDataOf<T>() + "(" + MetaDataOf<P>() + "(0, 5.00001, -12.532), " + MetaDataOf<P>() + "(2, 7.00001, -14.532))"_txt;
+                  const Code required = MetaDataOf<T>() + "("_txt + MetaDataOf<P>() + "(0, 5.00001, -12.532), "_txt + MetaDataOf<P>() + "(2, 7.00001, -14.532))"_txt;
                   REQUIRE(serialized == required);
                }
             }
             else if constexpr (C == 8) {
                if constexpr (CT::Normalized<T>) {
-                  const Code required = MetaDataOf<T>() + "(" + MetaDataOf<P>() + "(0, 0.0007500637, -0.0018799558, 0.9999979), " + MetaDataOf<P>() + "(0.12087093, 0.42304888, -0.87824816, 0.18734995))"_txt;
+                  const Code required = MetaDataOf<T>() + "("_txt + MetaDataOf<P>() + "(0, 0.0007500637, -0.0018799558, 0.9999979), "_txt + MetaDataOf<P>() + "(0.12087093, 0.42304888, -0.87824816, 0.18734995))"_txt;
                   REQUIRE(serialized == required);
                }
                else {
-                  const Code required = MetaDataOf<T>() + "(" + MetaDataOf<P>() + "(0, 5.00001, -12.532, 6666.1), " + MetaDataOf<P>() + "(2, 7.00001, -14.532, 3.1))"_txt;
+                  const Code required = MetaDataOf<T>() + "("_txt + MetaDataOf<P>() + "(0, 5.00001, -12.532, 6666.1), "_txt + MetaDataOf<P>() + "(2, 7.00001, -14.532, 3.1))"_txt;
                   REQUIRE(serialized == required);
                }
             }
@@ -741,7 +741,7 @@ TEST_CASE_TEMPLATE("Ranges", TestType, TRange<Vec1i64 >,
 
    GIVEN("A component descriptor with number literals") {
       WHEN("Parsing the Range {{1, 2, 3, 4}, {2, 7, 14, 3}}") {
-         const Code descriptor = NameOf<T>() + "(" + NameOf<P>() + "(1, 2, 3, 4), " + NameOf<P>() + "(2, 7, 14, 3))"_code;
+         const Code descriptor = NameOf<T>() + "("_txt + NameOf<P>() + "(1, 2, 3, 4), "_txt + NameOf<P>() + "(2, 7, 14, 3))"_txt;
          const auto parsed = descriptor.Parse();
          Logger::Info(parsed, " == ", SerializeCode(T {P {1, 2, 3, 4}, P {2, 7, 14, 3}}));
 
@@ -784,7 +784,7 @@ TEST_CASE_TEMPLATE("Ranges", TestType, TRange<Vec1i64 >,
    }
 
    GIVEN("Nested descriptors") {
-      const Code descriptor = NameOf<T>() + "(Range4(" + NameOf<P>() + "(1, 2, 3, 4), " + NameOf<P>() + "(5, 5, 5, 6)))"_code;
+      const Code descriptor = NameOf<T>() + "(Range4("_txt + NameOf<P>() + "(1, 2, 3, 4), "_txt + NameOf<P>() + "(5, 5, 5, 6)))"_txt;
       const auto parsed = descriptor.Parse();
       Logger::Info(parsed, " == ", SerializeCode(T {P {1, 2, 3, 4}, P {5, 5, 5, 6}}));
 

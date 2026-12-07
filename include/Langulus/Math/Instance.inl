@@ -7,6 +7,7 @@
 ///                                                                           
 #pragma once 
 #include "Instance.hpp"
+#include <Langulus/Math/Tags.hpp>
 #include <Langulus/Math/Quaternion.hpp>
 
 

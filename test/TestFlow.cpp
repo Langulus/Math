@@ -6,6 +6,7 @@
 /// SPDX-License-Identifier: GPL-3.0-or-later                                 
 ///                                                                           
 #include "Common.hpp"
+#include <Langulus/Math/Tags.hpp>
 #include <Langulus/Many.hpp>
 #include <Langulus/Math/Export.hpp>
 #include <Langulus/Math/Vector.hpp>

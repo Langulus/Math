@@ -142,10 +142,10 @@ namespace Langulus::Math
    /// Copy range                                                             
    ///   @param r - the range to copy                                         
    ///   @return a reference to this range                                    
-   TEMPLATE() LANGULUS(INLINED)
-   constexpr auto TME()::operator = (const CT::Range auto& r) noexcept -> TRange& {
+   /*TEMPLATE() LANGULUS(INLINED)
+   constexpr auto TME()::operator = (CT::Range auto const& r) noexcept -> TRange& {
       return *new (this) TRange {DeintCast(r)};
-   }
+   }*/
 
    /// Copy vector                                                            
    ///   @param v - the vector to copy                                        
@@ -556,8 +556,7 @@ namespace Langulus::Math
 
 
    ///                                                                        
-   /// Equal                                                                  
-   ///                                                                        
+   /// MARK: Equal                                                            
    /// Range == Range                                                         
    constexpr auto operator == (CT::Range auto const& lhs, CT::Range auto const& rhs) noexcept {
       return SIMD::Equals(lhs.mMinMax, rhs.mMinMax);
@@ -585,23 +584,33 @@ namespace Langulus::Math
       return SIMD::Equals(typename RHS::CoalescedType {lhs}, rhs.mMinMax);
    }
 
+
+   ///                                                                        
+   /// MARK: NotEqual                                                         
+   /// Range != Range                                                         
    constexpr auto operator != (CT::Range auto const& lhs, CT::Range auto const& rhs) noexcept {
-      return not (lhs == rhs);
+      return SIMD::NotEquals(lhs.mMinMax, rhs.mMinMax);
    }
 
+   /// Range != Scalar                                                        
    constexpr auto operator != (CT::Range auto const& lhs, CT::Scalar auto const& rhs) noexcept {
-      return not (lhs == rhs);
+      return SIMD::NotEquals(lhs.mMinMax, rhs);
    }
 
+   /// Scalar != Range                                                        
    constexpr auto operator != (CT::Scalar auto const& lhs, CT::Range auto const& rhs) noexcept {
-      return not (rhs == lhs);
+      return SIMD::NotEquals(rhs.mMinMax, lhs);
    }
 
-   constexpr auto operator != (CT::Range auto const& lhs, CT::CustomVector auto const& rhs) noexcept {
-      return not (lhs == rhs);
+   /// Range != Vector                                                        
+   template<CT::Range LHS, CT::CustomVector RHS> 
+   constexpr auto operator != (LHS const& lhs, RHS const& rhs) noexcept requires (ExtentOf<RHS> > 1) {
+      return SIMD::NotEquals(lhs.mMinMax, typename LHS::CoalescedType {rhs});
    }
 
-   constexpr auto operator != (CT::CustomVector auto const& lhs, CT::Range auto const& rhs) noexcept {
-      return not (rhs == lhs);
+   /// Vector != Range                                                        
+   template<CT::Range RHS, CT::CustomVector LHS> 
+   constexpr auto operator != (LHS const& lhs, RHS const& rhs) noexcept requires (ExtentOf<LHS> > 1) {
+      return SIMD::NotEquals(typename RHS::CoalescedType {lhs}, rhs.mMinMax);
    }
 }

@@ -1561,7 +1561,7 @@ namespace Langulus::Math
 
 
    ///                                                                        
-   /// Equal                                                                  
+   /// MARK: Equal                                                            
    /// Vector == Vector                                                       
    LANGULUS(INLINED)
    constexpr auto operator == (CT::CustomVector auto const& lhs, CT::CustomVector auto const& rhs) noexcept {
@@ -1607,47 +1607,47 @@ namespace Langulus::Math
 
 
    ///                                                                        
-   /// Inequal                                                                
+   /// MARK: NotEqual                                                         
    /// Vector != Vector                                                       
    LANGULUS(INLINED)
    constexpr auto operator != (CT::CustomVector auto const& lhs, CT::CustomVector auto const& rhs) noexcept {
-      return not (lhs == rhs);
+      return SIMD::NotEquals(lhs, rhs);
    }
 
    /// Vector != Scalar                                                       
    LANGULUS(INLINED)
    constexpr auto operator != (CT::CustomVector auto const& lhs, CT::Scalar auto const& rhs) noexcept {
-      return not (lhs == rhs);
+      return SIMD::NotEquals(lhs, rhs);
    }
 
    /// Scalar != Vector                                                       
    LANGULUS(INLINED)
    constexpr auto operator != (CT::Scalar auto const& lhs, CT::CustomVector auto const& rhs) noexcept {
-      return not (lhs == rhs);
+      return SIMD::NotEquals(rhs, lhs);
    }
 
 
    /// Proxy != Vector                                                        
    LANGULUS(INLINED)
    constexpr auto operator != (const CT::Swizzled auto& lhs, CT::CustomVector auto const& rhs) noexcept {
-      return not (lhs.GetBase() == rhs);
+      return SIMD::NotEquals(lhs.GetBase(), rhs);
    }
 
    /// Vector != Proxy                                                        
    LANGULUS(INLINED)
    constexpr auto operator != (CT::CustomVector auto const& lhs, const CT::Swizzled auto& rhs) noexcept {
-      return not (lhs == rhs.GetBase());
+      return SIMD::NotEquals(lhs, rhs.GetBase());
    }
 
    /// Proxy != Scalar                                                        
    LANGULUS(INLINED)
    constexpr auto operator != (const CT::Swizzled auto& lhs, CT::Scalar auto const& rhs) noexcept {
-      return not (lhs.GetBase() == rhs);
+      return SIMD::NotEquals(lhs.GetBase(), rhs);
    }
 
    /// Scalar != Proxy                                                        
    LANGULUS(INLINED)
    constexpr auto operator != (CT::Scalar auto const& lhs, const CT::Swizzled auto& rhs) noexcept {
-      return not (lhs == rhs.GetBase());
+      return SIMD::NotEquals(rhs.GetBase(), lhs);
    }
 }

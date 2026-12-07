@@ -206,7 +206,7 @@ namespace Langulus::Math
 
       /// MARK: Assignment                                                    
       constexpr auto operator = (TRange const&) noexcept -> TRange&;
-      constexpr auto operator = (const CT::Range  auto&) noexcept -> TRange&;
+      //constexpr auto operator = (CT::Range  auto const&) noexcept -> TRange&;
       constexpr auto operator = (CT::Vector auto const&) noexcept -> TRange&;
       constexpr auto operator = (CT::Scalar auto const&) noexcept -> TRange&;
 
@@ -219,7 +219,7 @@ namespace Langulus::Math
       explicit operator Flow::Code(this SELF const& self);
 
       constexpr auto Embrace(auto const&...) noexcept -> TRange&;
-      constexpr auto Intersect(const CT::Range auto&) const noexcept -> TRange;
+      constexpr auto Intersect(CT::Range auto const&) const noexcept -> TRange;
 
       auto GetMin() const noexcept -> PointType const&;
       auto GetMax() const noexcept -> PointType const&;

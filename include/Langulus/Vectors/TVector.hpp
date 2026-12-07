@@ -20,7 +20,7 @@
 #include <Langulus/SIMD/SIMD.hpp>
 #include <Langulus/Utils/Sequence.hpp>
 #include <Langulus/Utils/Literal.hpp>
-#include <Langulus/Math/Tags.hpp>
+#include <Langulus/Math/ComponentTags.hpp>
 #include <Langulus/TOwn.hpp>
 
 #include <Langulus/Annies/Functional/Describe.hpp>
