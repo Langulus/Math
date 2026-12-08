@@ -340,22 +340,29 @@ namespace Langulus::Math
          mUseVelocity += force.GetMidref(mLevel);
    }
 
+   inline bool IsRelativeMove(Verb const& verb) {
+      bool relative = false;
+      bool bareRelative = false;
+      verb.ForEachDeep([&](Many const& part) {
+         part.ForEach(
+            [&](Annies::Tag const& tag) {
+               if (tag.IsTag<Tags::Relative>())
+                  relative = tag.As<bool>();
+            },
+            [&](RTTI::TMeta const& tag) {
+               if (tag == MetaTagOf<Tags::Relative>())
+                  bareRelative = true;
+            }
+         );
+      });
+      return bareRelative or relative;
+   }
+
    /// Execute a move/rotate/scale verb                                       
    ///   @param verb movement verb                                            
    TEMPLATE()
    void TME()::Move(Verb& verb) {
-      using Annies::Tag;
-      bool relative = false;
-
-      // Read relativity first                                          
-      verb.ForEachDeep([&relative](Tag const& tag) {
-         if (tag.IsTag<Tags::Relative>())
-            relative = tag.As<bool>();
-      });
-      verb.ForEachDeep([&relative](RTTI::TMeta const& tag) {
-         if (tag == MetaTagOf<Tags::Relative>())
-            relative = true;
-      });
+      const bool relative = IsRelativeMove(verb);
 
       verb.ForEachDeep([&](Many const& part) {
          size_t done = part.ForEach(
