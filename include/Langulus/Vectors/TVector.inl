@@ -814,12 +814,16 @@ namespace Langulus::Math
    /// Inversion (unary subtraction)                                          
    /// Returns an inverted vector                                             
    LANGULUS(INLINED)
-   constexpr decltype(auto) operator - (CT::CustomVector auto const& rhs) noexcept {
+   constexpr auto operator - (CT::CustomVector auto const& rhs) noexcept {
       using E = Decay<TypeOf<decltype(rhs)>>;
       if constexpr (CT::Signed<E>)
          return rhs * E {-1};
-      else
-         return (rhs);
+      else {
+         auto result = rhs;
+         for (size_t i = 0; i < ExtentOf<decltype(rhs)>; ++i)
+            result.Get(i) = static_cast<E>(-rhs.Get(i));
+         return result;
+      }
    }
 
    LANGULUS(INLINED)
@@ -828,7 +832,7 @@ namespace Langulus::Math
       if constexpr (CT::Signed<E>)
          return rhs.GetBase() * E {-1};
       else
-         return rhs.GetBase();
+         return -rhs.GetBase();
    }
 
    ///                                                                        

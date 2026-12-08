@@ -10,6 +10,26 @@
 #include <Langulus/Math/Normal.hpp>
 
 
+TEST_CASE("Unsigned vector negation") {
+   constexpr Vec4u8 input {0, 1, 2, 255};
+   constexpr auto negated = -input;
+   static_assert(negated.Get(0) == 0);
+   static_assert(negated.Get(1) == 255);
+   static_assert(negated.Get(2) == 254);
+   static_assert(negated.Get(3) == 1);
+   constexpr auto negated16 = -Vec2u16 {1, 65535};
+   static_assert(negated16.Get(0) == 65535);
+   static_assert(negated16.Get(1) == 1);
+   constexpr auto negated64 = -Vec2u64 {0, 1};
+   static_assert(negated64.Get(1) == static_cast<uint64_t>(-1));
+
+   auto vector = input;
+   const auto swizzled = -vector.yx();
+   REQUIRE(swizzled == Vec2u8 {255, 0});
+   REQUIRE(vector == input);
+   REQUIRE((-Vec2u {0, 1}) == Vec2u {0, static_cast<unsigned>(-1)});
+}
+
 TEST_CASE_TEMPLATE("Vectors", TestType, 
    Vec1f   ,
    Vec1d   ,

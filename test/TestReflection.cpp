@@ -49,6 +49,11 @@ SCENARIO("Math specializations have distinct reflection tokens") {
       REQUIRE(RTTI::Registry::GetMetaConstByToken("Cardinal::Up"));
       REQUIRE(RTTI::Registry::GetMetaConstByToken("Cardinal::Right"));
       REQUIRE(RTTI::Registry::GetMetaConstByToken("Cardinal::Rightu8"));
+      REQUIRE(RTTI::Registry::GetMetaConstByToken("Cardinal::Leftu8"));
+      REQUIRE(RTTI::Registry::GetMetaConstByToken("Cardinal::Downu8"));
+      REQUIRE(RTTI::Registry::GetMetaConstByToken("Cardinal::Backwardu8"));
+      REQUIRE(RTTI::Registry::GetMetaConstByToken("Cardinal::Leftu8") !=
+         RTTI::Registry::GetMetaConstByToken("Cardinal::Rightu8"));
       REQUIRE(RTTI::Registry::GetMetaConstByToken("Axes::W"));
       REQUIRE_FALSE(RTTI::Registry::GetMetaConstByToken("Axes::X"));
       REQUIRE_FALSE(RTTI::Registry::GetMetaConstByToken("Axes::Y"));
