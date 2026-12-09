@@ -18,7 +18,7 @@ endif()
 # Build and install Math library												
 add_langulus_library(LangulusMath
    SOURCES  $<TARGET_OBJECTS:LangulusLogger>
-            $<TARGET_OBJECTS:LangulusRTTI>
+            $<TARGET_OBJECTS:LangulusPORI>
             $<TARGET_OBJECTS:LangulusFractalloc>
             $<TARGET_OBJECTS:LangulusPercist>
             $<TARGET_OBJECTS:LangulusSIMD>
