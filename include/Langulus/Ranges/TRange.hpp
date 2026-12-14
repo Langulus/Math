@@ -137,12 +137,11 @@ namespace Langulus::Math
             return name;
          }
 
-         // Write prefix                                                
-         for (auto i : "Range")
+         constexpr Token prefix = CT::Normalized<T> ? "NormalRange" : "Range";
+         for (auto i : prefix)
             name[offset++] = i;
 
          // Write size                                                  
-         --offset;
          name[offset++] = '0' + S;
 
          // Write suffix                                                
@@ -234,6 +233,10 @@ namespace Langulus::Math
 
       constexpr auto operator |  (TRange const&) const noexcept -> TRange;
       constexpr auto operator |= (TRange const&)       noexcept -> TRange&;
+
+      constexpr bool operator == (TRange const& rhs) const noexcept {
+         return SIMD::Equals(mMinMax, rhs.mMinMax);
+      }
 
       /// Get Nth range element                                               
       ///   @attention assumes index is in range's extent limits              

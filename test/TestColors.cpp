@@ -9,7 +9,8 @@
 #include <Langulus/Math/Color.hpp>
 
 
-TEST_CASE_TEMPLATE("Colors", TestType, RGB24,
+TEST_CASE_TEMPLATE("Colors", TestType, 
+   RGB24,
    RGBA32,
    RGB96,
    RGBA128
@@ -30,7 +31,12 @@ TEST_CASE_TEMPLATE("Colors", TestType, RGB24,
    GIVEN("A color") {
       WHEN("Default-initialized") {
          T x;
-         RequireMax(x);
+         for (size_t i = 0; i < C; ++i) {
+            if constexpr (T::IsReal)
+               CHECK(x.Get(i) == Approx(1));
+            else
+               CHECK(x.Get(i) == 255);
+         }
       }
 
       WHEN("Constructing a non-scalar color with missing information (RG)") {
@@ -226,20 +232,39 @@ TEST_CASE_TEMPLATE("Colors", TestType, RGB24,
 
          if constexpr (T::IsReal) {
             REQUIRE(r.x == 0);
-            if constexpr (C == 2)
+            if constexpr (C >= 2)
                REQUIRE(r.y == 0);
-            if constexpr (C == 3)
+            if constexpr (C >= 3)
                REQUIRE(r.z == Approx(E {12 - 4} / E {255}));
             if constexpr (C == 4)
                REQUIRE(r.w == 0);
          }
-         else REQUIRE(r == T {0 - 2, 5 - 24, 12 - 4, 1 - 2});
+         else {
+            REQUIRE(r.x == 0);
+            REQUIRE(r.y == 0);
+            REQUIRE(r.z == 8);
+            if constexpr (C == 4)
+               REQUIRE(r.w == 0);
+         }
       }
 
 		WHEN("Subtracting the colors in reverse order (saturated)") {
 			T r = y - x;
 
-         REQUIRE(r == T {2 - 0, 24 - 5, 4 - 12, 2 - 1});
+         if constexpr (T::IsReal) {
+            REQUIRE(r.x == Approx(E {2} / E {255}));
+            REQUIRE(r.y == Approx(E {19} / E {255}));
+            REQUIRE(r.z == 0);
+            if constexpr (C == 4)
+               REQUIRE(r.w == Approx(E {1} / E {255}));
+         }
+         else {
+            REQUIRE(r.x == 2);
+            REQUIRE(r.y == 19);
+            REQUIRE(r.z == 0);
+            if constexpr (C == 4)
+               REQUIRE(r.w == 1);
+         }
       }
 
 		WHEN("Multiplying the colors (commutative, saturated)") {
@@ -355,11 +380,11 @@ TEST_CASE_TEMPLATE("Colors", TestType, RGB24,
                REQUIRE(serialized == required);
             }
             else if constexpr (C == 3) {
-               const auto required = MetaDataOf<T>() + "(0, ~5, 0)"_txt;
+               const auto required = MetaDataOf<T>() + "(0, ~5, ~-12.53)"_txt;
                REQUIRE(serialized == required);
             }
             else if constexpr (C == 4) {
-               const auto required = MetaDataOf<T>() + "(0, ~5, 0, 6666.1)"_txt;
+               const auto required = MetaDataOf<T>() + "(0, ~5, ~-12.53, 6666.1)"_txt;
                REQUIRE(serialized == required);
             }
          }
@@ -375,11 +400,11 @@ TEST_CASE_TEMPLATE("Colors", TestType, RGB24,
                REQUIRE(serialized == required);
             }
             else if constexpr (C == 3) {
-               const Code required = MetaDataOf<T>() + "(0, 5.00001, 0)"_txt;
+               const Code required = MetaDataOf<T>() + "(0, 5.00001, -12.532)"_txt;
                REQUIRE(serialized == required);
             }
             else if constexpr (C == 4) {
-               const Code required = MetaDataOf<T>() + "(0, 5.00001, 0, 6666.1)"_txt;
+               const Code required = MetaDataOf<T>() + "(0, 5.00001, -12.532, 6666.1)"_txt;
                REQUIRE(serialized == required);
             }
          }
@@ -388,28 +413,19 @@ TEST_CASE_TEMPLATE("Colors", TestType, RGB24,
 
    GIVEN("A scalar descriptor with number literal") {
       const Code descriptor = NameOf<T>() + "(1)"_code;
-      if constexpr (T::IsReal)
-         REQUIRE(descriptor.Parse() == T {E {1}});
-      else
-         REQUIRE(descriptor.Parse() == T {255});
+      REQUIRE(descriptor.Parse() == T {1.0f});
    }
 
    GIVEN("A component descriptor with number literals") {
-      WHEN("Parsing the vector {1, 2, 3, 4}") {
-         const Code descriptor = NameOf<T>() + "(1, 2, 3, 4)"_code;
-         if constexpr (T::IsReal)
-            REQUIRE(descriptor.Parse() == T {E {1}});
-         else
-            REQUIRE(descriptor.Parse() == T {255});
+      WHEN("Parsing distinct channels") {
+         const Code descriptor = NameOf<T>() + "(0, 0.5, 1, 0.25)"_code;
+         REQUIRE(descriptor.Parse() == T {0.0f, 0.5f, 1.0f, 0.25f});
       }
    }
 
    GIVEN("Nested descriptors") {
-      const Code descriptor = NameOf<T>() + "(Vec4(1, 2, 3, 4))"_code;
-      if constexpr (T::IsReal)
-         REQUIRE(descriptor.Parse() == T {E {1}});
-      else
-         REQUIRE(descriptor.Parse() == T {255});
+      const Code descriptor = NameOf<T>() + "(Vec4(0, 0.5, 1, 0.25))"_code;
+      REQUIRE(descriptor.Parse() == T {0.0f, 0.5f, 1.0f, 0.25f});
    }
 
    GIVEN("Descriptors involving CMeta") {
@@ -454,4 +470,22 @@ TEST_CASE_TEMPLATE("Testing color saturation arithmetic", TestType, RGB24,
          REQUIRE((y * x) == T {255, 0, 0, 255});
       }
 	}
+}
+
+TEST_CASE("Color conversion and equality") {
+   const RGB96 normalized {255, 128, 0};
+   CHECK(normalized.x == Approx(1));
+   CHECK(normalized.y == Approx(128.0 / 255.0));
+   CHECK(normalized.z == 0);
+
+   const RGB24 scaled {1.0f, 0.5f, -1.0f};
+   CHECK(scaled == RGB24 {255, 127, 0});
+   CHECK(RGB24 {2.0f} == RGB24 {255, 255, 255});
+   CHECK(RGB24 {Vec3f {0.0f, 0.5f, 1.0f}} == scaled.zyx());
+
+   const RGB24 color {12, 34, 56};
+   CHECK(color != RGB24 {12, 34, 57});
+   const Many packed = color;
+   CHECK(packed == color);
+   CHECK(packed != RGB24 {12, 34, 57});
 }

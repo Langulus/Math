@@ -14,11 +14,51 @@
 #include <Langulus/Verbs/Create.hpp>
 #include <Langulus/Verbs/Select.hpp>
 #include <Langulus/Verbs/Conjunct.hpp>
+#include <Langulus/Verbs/Do.hpp>
 #include <Langulus/Verbs/Move.hpp>
 #include <Langulus/Verbs/Add.hpp>
 #include <Langulus/Verbs/Exponent.hpp>
 #include <Langulus/Verbs/Multiply.hpp>
+#include <limits>
 
+TEST_CASE("Prefix create dispatches on the recipe through its binary ability") {
+   const auto recipe = Recipe::For<Vec2>(Real(2), Real(3));
+   Verbs::Create direct {recipe};
+   Verbs::Create integrated {recipe};
+
+   REQUIRE(direct.Run());
+   REQUIRE(Flow::ExecuteVerb({}, integrated, true));
+   CHECK(direct.GetOutput() == Many {Vec2 {2, 3}});
+   CHECK(integrated.GetOutput() == direct.GetOutput());
+   CHECK(direct.GetLHS().IsEmpty());
+   CHECK(direct.GetRHS() == Many {recipe});
+}
+
+TEST_CASE("Prefix addition reuses binary dispatch without modifying its operands") {
+   const Many operands {Real(2), Real(3)};
+   auto direct = Verbs::Add {Absorb, operands}.SetMass(-1);
+   auto integrated = Verbs::Add {Absorb, operands}.SetMass(-1);
+
+   REQUIRE(direct.Run());
+   REQUIRE(Flow::ExecuteVerb({}, integrated, true));
+   CHECK(direct.GetOutput() == Many {Real(-2), Real(-3)});
+   CHECK(integrated.GetOutput() == direct.GetOutput());
+   CHECK(direct.GetLHS().IsEmpty());
+   CHECK(direct.GetRHS() == Many {Real(2), Real(3)});
+   CHECK(integrated.GetRHS() == direct.GetRHS());
+
+   auto positive = Verbs::Add {::std::numeric_limits<long long>::max()};
+   REQUIRE(positive.Run());
+   CHECK(positive.GetOutput() == positive.GetRHS());
+
+   auto overflow = Verbs::Add {::std::numeric_limits<int>::min()}.SetMass(-1);
+   CHECK_FALSE(overflow.Run(true));
+   CHECK_FALSE(overflow.IsDone());
+
+   auto missing = Verbs::Add {Absorb, Many::Past()}.SetMass(-1);
+   CHECK_FALSE(missing.Run(true));
+   CHECK_FALSE(Flow::ExecuteVerb({}, missing, true));
+}
 
 SCENARIO("Parsing scripts") {
    using Annies::Many;
@@ -71,28 +111,25 @@ SCENARIO("Parsing scripts") {
    GIVEN("The script: Vec2(.sampler.x, -(.time * 8.75 - .sampler.y ^ 2))") {
       const auto code = "Vec2(.sampler.x, -(.time * 8.75 - .sampler.y ^ 2))"_code;
 
-      WHEN("Parsed without optimization") {
-         Many required = Recipe::For<Vec2>(//Many {
+      WHEN("Parsed as a runtime construction") {
+         Many required = Verbs::Create {}.In(Recipe::For<Vec2>(
             Verbs::Select {MetaOf<Tags::X>()}.In(
                Verbs::Select {MetaOf<Tags::Sampler>()}
             ),
-            Verbs::Add {//Many {
-               Verbs::Add {//Many {
+            Verbs::Add {Piecewise,
+               Verbs::Add {
                   Verbs::Exponent {Real(2)}.In(
                      Verbs::Select {MetaOf<Tags::Y>()}.In(
                         Verbs::Select {MetaOf<Tags::Sampler>()}
                      )
                   )
-               //}
                }.In(
                   Verbs::Multiply {Real(8.75)}.In(
                      Verbs::Select {MetaOf<Tags::Time>()}
                   )
                ).SetMass(-1)
-            //}
             }.SetMass(-1)
-         //}
-         );
+         ));
 
          const auto parsed = code.Parse();
          DumpResults(code, parsed, required);
@@ -103,28 +140,25 @@ SCENARIO("Parsing scripts") {
    GIVEN("The script: Vec2(.sampler.x, -(.time * (-8.75) - .sampler.y ^ 2))") {
       const auto code = "Vec2(.sampler.x, -(.time * (-8.75) - .sampler.y ^ 2))"_code;
 
-      WHEN("Parsed without optimization") {
-         Many required = Recipe::For<Vec2>(//Many {
+      WHEN("Parsed with a folded negative factor") {
+         Many required = Verbs::Create {}.In(Recipe::For<Vec2>(
             Verbs::Select {MetaOf<Tags::X>()}.In(
                Verbs::Select {MetaOf<Tags::Sampler>()}
             ),
-            Verbs::Add {//Many {
-               Verbs::Add {//Many {
+            Verbs::Add {Piecewise,
+               Verbs::Add {
                   Verbs::Exponent {Real(2)}.In(
                      Verbs::Select {MetaOf<Tags::Y>()}.In(
                         Verbs::Select {MetaOf<Tags::Sampler>()}
                      )
                   )
-               //}
                }.In(
                   Verbs::Multiply {Real(-8.75)}.In(
                      Verbs::Select {MetaOf<Tags::Time>()}
                   )
                ).SetMass(-1)
-            //}
             }.SetMass(-1)
-         //}
-         );
+         ));
 
          const auto parsed = code.Parse();
          DumpResults(code, parsed, required);
@@ -175,7 +209,7 @@ SCENARIO("Parsing scripts") {
       const Code code = "Create^1(Count(1)) Add^2(2) Multiply^3(4)";
       Many const multiply = Verbs::Multiply {Real(4)}
          .In(Real(2)).SetRate(3);
-      Many const required = Verbs::Add {multiply}
+      Many const required = Verbs::Add {Absorb, multiply}
          .SetRate(2).In(
             Verbs::Create {Tags::Count {Real(1)}}.SetRate(1)
          );
@@ -217,11 +251,11 @@ SCENARIO("Parsing scripts") {
       const Code code = "-(2 * 8.75 - 14 ^ 2)";
       Many const exponent = Verbs::Exponent {Real(2)}
          .In(Real(14));
-      Many const addition = Verbs::Add {exponent}
+      Many const addition = Verbs::Add {Absorb, exponent}
          .SetMass(-1).In(
             Verbs::Multiply {Real(8.75)}.In(Real(2))
          );
-      Many const required = Verbs::Add {addition}
+      Many const required = Verbs::Add {Absorb, addition}
          .SetMass(-1);
 
       WHEN("Parsed without optimization") {
@@ -245,10 +279,10 @@ SCENARIO("Parsing scripts") {
       Many futrNumber {futureMissing};
       futrNumber << MetaDataOf<AbstractNumber>();
 
-      Verbs::Add add {Recipe::For<Fraction>(futrNumber)};
+      Verbs::Add add {Verbs::Create {}.In(Recipe::For<Fraction>(Absorb, futrNumber))};
       add.In(pastNumber);
 
-      Verbs::Conjunct conjunct {futureMissing};
+      Verbs::Conjunct conjunct {Absorb, futureMissing};
       conjunct.In(pastMissing);
       conjunct.SetPrecedence(8);
 
@@ -268,10 +302,10 @@ SCENARIO("Parsing scripts") {
       Many futrNumber {futureMissing};
       futrNumber << MetaDataOf<AbstractNumber>();
 
-      Verbs::Add add {Recipe::For<Fraction>(futrNumber)};
+      Verbs::Add add {Verbs::Create {}.In(Recipe::For<Fraction>(Absorb, futrNumber))};
       add.In(pastMissing);
 
-      Verbs::Conjunct conjunct {futureMissing};
+      Verbs::Conjunct conjunct {Absorb, futureMissing};
       conjunct.In(pastMissing);
       conjunct.SetPrecedence(8);
 

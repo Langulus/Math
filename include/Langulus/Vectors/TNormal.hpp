@@ -103,6 +103,12 @@ namespace Langulus::Math
       constexpr TNormal(auto&&...tn)
          : T {T {LglsFwd(tn)...}.Normalize()} {}
 
+      using T::operator ==;
+
+      constexpr bool operator == (TNormal const& rhs) const noexcept {
+         return SIMD::Equals(T::all, rhs.all);
+      }
+
 //TODO normalize on assignment?
       /// Convert from any normal to code                                  
       /*LANGULUS(INLINED)

@@ -101,34 +101,61 @@ namespace Langulus::Math
    TEMPLATE()
    TME()::TRange(Describe&& describe) {
       LglsAssumeUser(describe, "Empty descriptor for TRange");
-      TODO();
-      /*if (describe->CastsTo<Range>()) {
-         mMin = Describe{Many{Absorb, describe->GetMember(0)}};
-         mMax = Describe{Many{Absorb, describe->GetMember(1)}};
+      if (describe->ForEachDeep([&](TRange const& source) {
+         mMinMax = source.mMinMax;
+         return Loop::Break;
+      }).count != 0)
          return;
-      }
-      else if (describe->CastsTo<Vector>() and describe->GetCount() == 2) {
-         auto handle = describe->GetHandle();
-         mMin = Describe {handle++};
-         mMax = Describe {handle  };
-         return;
-      }
-      else if (describe->CastsTo<Number>()) {
-         mMinMax = LglsFwd(describe);
 
-         if constexpr (CT::Normalized<T>) {
-            mMin = mMin.Normalize();
-            mMax = mMax.Normalize();
+      size_t count = 0;
+      auto appendPoint = [&](auto const& point) {
+         if (count < 2) {
+            const auto converted = [&] {
+               if constexpr (Same<Decay<decltype(point)>, PointType>)
+                  return point;
+               else if constexpr (ExtentOf<decltype(point)> == 1)
+                  return PointType {point.all[0]};
+               else
+                  return PointType {point};
+            }();
+            for (size_t i = 0; i < ExtentOf<T>; ++i)
+               mMinMax[count * ExtentOf<T> + i] = converted.all[i];
          }
-         return;
-      }*/
+         ++count;
+      };
 
-      // Nothing was initialized. This is always an error in the        
-      // context of the describe-constructor. If descriptor was         
-      // empty, the default constructor would've been explicitly        
-      // called, instead of this one. This way we can differentiate     
-      // whether or not a vector object was successfully initialized.   
-      LglsError("Bad TRange descriptor, nothing was initialized: ", *describe);
+      if constexpr (not Same<TRange, Range4>) {
+         if (describe->ForEachDeep([&](Range4 const& source) {
+            appendPoint(source.mMin);
+            appendPoint(source.mMax);
+            return Loop::Break;
+         }).count != 0)
+            return;
+      }
+
+      ForEachOr(Types<PointType, Vec1, Vec2, Vec3, Vec4> {}, [&]<class V> {
+         describe->ForEachDeep([&](V const& point) { appendPoint(point); });
+         return count != 0;
+      });
+
+      if (count == 2)
+         return;
+
+      if (count == 0) {
+         const bool found = ForEachOr(Typelists::Arithmetic {}, [&]<class Number> {
+            Number values[2] {};
+            const auto extracted = describe->ExtractData(values);
+            if (extracted == 0)
+               return false;
+            const TRange converted {values[0], values[extracted - 1]};
+            mMinMax = converted.mMinMax;
+            return true;
+         });
+         if (found)
+            return;
+      }
+
+      LglsError("Bad TRange descriptor, expected a range or two endpoints: ", *describe);
    }
 
    /// Copy range                                                             
@@ -193,7 +220,14 @@ namespace Langulus::Math
    ///   @return the resulting body                                        
    TEMPLATE() template<class SELF>
    TME()::operator Flow::Code (this SELF const& self) {
-      return self.operator Annies::Text();
+      Annies::Text result;
+      result += MetaDataOf<SELF>();
+      result += Serial::OpenScope.Token;
+      result += static_cast<Annies::Text const&>(static_cast<Flow::Code>(self.mMin));
+      result += Serial::And.Token;
+      result += static_cast<Annies::Text const&>(static_cast<Flow::Code>(self.mMax));
+      result += Serial::CloseScope.Token;
+      return result;
    }
 #endif
 
@@ -575,42 +609,49 @@ namespace Langulus::Math
    /// Range == Vector                                                        
    template<CT::Range LHS, CT::CustomVector RHS> 
    constexpr auto operator == (LHS const& lhs, RHS const& rhs) noexcept requires (ExtentOf<RHS> > 1) {
-      return SIMD::Equals(lhs.mMinMax, typename LHS::CoalescedType {rhs});
+      if constexpr (ExtentOf<LHS> == ExtentOf<RHS>)
+         return static_cast<bool>(SIMD::Equals(lhs.mMinMax, rhs));
+      else
+         return false;
    }
 
    /// Vector == Range                                                        
    template<CT::Range RHS, CT::CustomVector LHS> 
    constexpr auto operator == (LHS const& lhs, RHS const& rhs) noexcept requires (ExtentOf<LHS> > 1) {
-      return SIMD::Equals(typename RHS::CoalescedType {lhs}, rhs.mMinMax);
+      return rhs == lhs;
    }
 
 
    ///                                                                        
    /// MARK: NotEqual                                                         
+   /// A range differs if any compared lane differs, not only if all do.
    /// Range != Range                                                         
-   constexpr auto operator != (CT::Range auto const& lhs, CT::Range auto const& rhs) noexcept {
-      return SIMD::NotEquals(lhs.mMinMax, rhs.mMinMax);
+   constexpr bool operator != (CT::Range auto const& lhs, CT::Range auto const& rhs) noexcept {
+      return SIMD::NotEquals(lhs.mMinMax, rhs.mMinMax).mValue != 0;
    }
 
    /// Range != Scalar                                                        
-   constexpr auto operator != (CT::Range auto const& lhs, CT::Scalar auto const& rhs) noexcept {
-      return SIMD::NotEquals(lhs.mMinMax, rhs);
+   constexpr bool operator != (CT::Range auto const& lhs, CT::Scalar auto const& rhs) noexcept {
+      return SIMD::NotEquals(lhs.mMinMax, rhs).mValue != 0;
    }
 
    /// Scalar != Range                                                        
-   constexpr auto operator != (CT::Scalar auto const& lhs, CT::Range auto const& rhs) noexcept {
-      return SIMD::NotEquals(rhs.mMinMax, lhs);
+   constexpr bool operator != (CT::Scalar auto const& lhs, CT::Range auto const& rhs) noexcept {
+      return rhs != lhs;
    }
 
    /// Range != Vector                                                        
    template<CT::Range LHS, CT::CustomVector RHS> 
-   constexpr auto operator != (LHS const& lhs, RHS const& rhs) noexcept requires (ExtentOf<RHS> > 1) {
-      return SIMD::NotEquals(lhs.mMinMax, typename LHS::CoalescedType {rhs});
+   constexpr bool operator != (LHS const& lhs, RHS const& rhs) noexcept requires (ExtentOf<RHS> > 1) {
+      if constexpr (ExtentOf<LHS> == ExtentOf<RHS>)
+         return SIMD::NotEquals(lhs.mMinMax, rhs).mValue != 0;
+      else
+         return true;
    }
 
    /// Vector != Range                                                        
    template<CT::Range RHS, CT::CustomVector LHS> 
-   constexpr auto operator != (LHS const& lhs, RHS const& rhs) noexcept requires (ExtentOf<LHS> > 1) {
-      return SIMD::NotEquals(typename RHS::CoalescedType {lhs}, rhs.mMinMax);
+   constexpr bool operator != (LHS const& lhs, RHS const& rhs) noexcept requires (ExtentOf<LHS> > 1) {
+      return rhs != lhs;
    }
 }

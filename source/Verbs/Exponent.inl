@@ -41,6 +41,7 @@ namespace Langulus::CTTI
             // Easy path - types are the same                           
             auto& rhs_typed = reinterpret_cast<TMany<LHS> const&>(rhs);
             Inner(mass, lhs, rhs_typed);
+            verb << lhs;
             return true;
          }
          else {
@@ -50,6 +51,7 @@ namespace Langulus::CTTI
                return false;
 
             Inner(mass, lhs, converted);
+            verb << lhs;
             return true;
          }
       }

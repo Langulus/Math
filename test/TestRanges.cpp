@@ -9,6 +9,7 @@
 #include <Langulus/Math/Vector.hpp>
 #include <Langulus/Math/Normal.hpp>
 #include <Langulus/Math/Range.hpp>
+#include <limits>
 
 
 TEST_CASE_TEMPLATE("Ranges", TestType, TRange<Vec1i64 >,
@@ -571,25 +572,10 @@ TEST_CASE_TEMPLATE("Ranges", TestType, TRange<Vec1i64 >,
          }
 
          WHEN("Serialized as text") {
-            if constexpr (C == 2) {
-               const auto serialized = static_cast<Text>(x);
-               REQUIRE(serialized == MetaDataOf<T>() + "(0; 2)"_txt);
-            }
-            else if constexpr (C == 4) {
-               const auto serialized = static_cast<Text>(x);
-               const auto required = MetaDataOf<T>() + "((0, 5); (2, 7))"_txt;
-               REQUIRE(serialized == required);
-            }
-            else if constexpr (C == 6) {
-               const auto serialized = static_cast<Text>(x);
-               const auto required = MetaDataOf<T>() + "((0, 5, 12); (2, 7, 14))"_txt;
-               REQUIRE(serialized == required);
-            }
-            else if constexpr (C == 8) {
-               const auto serialized = static_cast<Text>(x);
-               const auto required = MetaDataOf<T>() + "((0, 5, 12, 1); (2, 7, 14, 3))"_txt;
-               REQUIRE(serialized == required);
-            }
+            const auto required = MetaDataOf<T>() + "("_txt
+               + static_cast<Text>(P {0, 5, 12, 1}) + " : "_txt
+               + static_cast<Text>(P {2, 7, 14, 3}) + ")"_txt;
+            REQUIRE(static_cast<Text>(x) == required);
          }
 
          WHEN("Serialized as code") {
@@ -654,78 +640,18 @@ TEST_CASE_TEMPLATE("Ranges", TestType, TRange<Vec1i64 >,
 
          WHEN("Serialized as text") {
             const auto serialized = static_cast<Text>(x);
-
-            if constexpr (C == 2) {
-               REQUIRE(serialized == MetaDataOf<T>() + "(0; 2)"_txt);
-            }
-            else if constexpr (C == 4) {
-               if constexpr (CT::Normalized<T>) {
-                  const auto required = MetaDataOf<T>() + "((0, 1); (~0.27, ~0.96))"_txt;
-                  REQUIRE(serialized == required);
-               }
-               else {
-                  const auto required = MetaDataOf<T>() + "((0, ~5); (2, ~7))"_txt;
-                  REQUIRE(serialized == required);
-               }
-            }
-            else if constexpr (C == 6) {
-               if constexpr (CT::Normalized<T>) {
-                  const auto required = MetaDataOf<T>() + "((0, ~0.37, ~-0.93); (~0.12, ~0.43, ~-0.89))"_txt;
-                  REQUIRE(serialized == required);
-               }
-               else {
-                  const auto required = MetaDataOf<T>() + "((0, ~5, ~-12.53); (2, ~7, ~-14.53))"_txt;
-                  REQUIRE(serialized == required);
-               }
-            }
-            else if constexpr (C == 8) {
-               if constexpr (CT::Normalized<T>) {
-                  const auto required = MetaDataOf<T>() + "((0, ~0, ~-0, ~1); (~0.12, ~0.42, ~-0.88, ~0.19))"_txt;
-                  REQUIRE(serialized == required);
-               }
-               else {
-                  const auto required = MetaDataOf<T>() + "((0, ~5, ~-12.53, 6666.1); (2, ~7, ~-14.53, 3.1))"_txt;
-                  REQUIRE(serialized == required);
-               }
-            }
+            const auto required = MetaDataOf<T>() + "("_txt + static_cast<Text>(x.mMin)
+               + " : "_txt + static_cast<Text>(x.mMax) + ")"_txt;
+            REQUIRE(serialized == required);
          }
 
          WHEN("Serialized as code") {
             const auto serialized = SerializeCode(x);
-
-            if constexpr (C == 1) {
-               REQUIRE(serialized == MetaDataOf<T>() + "(0, 2)"_txt);
-            }
-            else if constexpr (C == 4) {
-               if constexpr (CT::Normalized<T>) {
-                  const Code required = MetaDataOf<T>() + "("_txt + MetaDataOf<P>() + "(0, 1), "_txt + MetaDataOf<P>() + "(0.27472076, 0.961524))"_txt;
-                  REQUIRE(serialized == required);
-               }
-               else {
-                  const Code required = MetaDataOf<T>() + "("_txt + MetaDataOf<P>() + "(0, 5.00001), "_txt + MetaDataOf<P>() + "(2, 7.00001))"_txt;
-                  REQUIRE(serialized == required);
-               }
-            }
-            else if constexpr (C == 6) {
-               if constexpr (CT::Normalized<T>) {
-                  const Code required = MetaDataOf<T>() + "("_txt + MetaDataOf<P>() + "(0, 0.37057337, -0.9288032), "_txt + MetaDataOf<P>() + "(0.12304974, 0.43067473, -0.8940794))"_txt;
-                  REQUIRE(serialized == required);
-               }
-               else {
-                  const Code required = MetaDataOf<T>() + "("_txt + MetaDataOf<P>() + "(0, 5.00001, -12.532), "_txt + MetaDataOf<P>() + "(2, 7.00001, -14.532))"_txt;
-                  REQUIRE(serialized == required);
-               }
-            }
-            else if constexpr (C == 8) {
-               if constexpr (CT::Normalized<T>) {
-                  const Code required = MetaDataOf<T>() + "("_txt + MetaDataOf<P>() + "(0, 0.0007500637, -0.0018799558, 0.9999979), "_txt + MetaDataOf<P>() + "(0.12087093, 0.42304888, -0.87824816, 0.18734995))"_txt;
-                  REQUIRE(serialized == required);
-               }
-               else {
-                  const Code required = MetaDataOf<T>() + "("_txt + MetaDataOf<P>() + "(0, 5.00001, -12.532, 6666.1), "_txt + MetaDataOf<P>() + "(2, 7.00001, -14.532, 3.1))"_txt;
-                  REQUIRE(serialized == required);
-               }
-            }
+            const auto min = SerializeCode(x.mMin);
+            const auto max = SerializeCode(x.mMax);
+            const auto required = MetaDataOf<T>() + "("_txt + static_cast<Text const&>(min)
+               + ", "_txt + static_cast<Text const&>(max) + ")"_txt;
+            REQUIRE(serialized == required);
          }
       }
    }
@@ -773,18 +699,47 @@ TEST_CASE_TEMPLATE("Ranges", TestType, TRange<Vec1i64 >,
       }
 
       if constexpr (CT::Signed<E>) {
-         WHEN("Parsing the Range {{0, 0, -1}, {0, 0, 1}}") {
-            const Code descriptor = NameOf<T>() + "(Vec3(0, 0, -1), Vec3(0, 0, 1))"_code;
-            const auto parsed = descriptor.Parse();
-            Logger::Info(parsed, " == ", SerializeCode(T {P {0, 0, -1}, P {0, 0, 1}}));
+         WHEN("Parsing signed range endpoints in every component combination") {
+            constexpr auto pointSize = ExtentOf<P>;
+            constexpr auto maxSourceSize = pointSize < 3 ? 3 : pointSize;
+            const auto endpoint = [](size_t size, size_t axis, Text const& value) {
+               Text text = size == 3 ? "Vec3("_txt : "Vec4("_txt;
+               for (size_t i = 0; i < size; ++i) {
+                  if (i != 0)
+                     text += ", "_txt;
+                  text += i == axis ? value : "0"_txt;
+               }
+               return text + ")"_txt;
+            };
 
-            REQUIRE(parsed == T {P {0, 0, -1}, P {0, 0, 1}});
+            for (size_t size = 3; size <= maxSourceSize; ++size) {
+               for (size_t minAxis = 0; minAxis < size; ++minAxis) {
+                  for (size_t maxAxis = 0; maxAxis < size; ++maxAxis) {
+                     CAPTURE(size);
+                     CAPTURE(minAxis);
+                     CAPTURE(maxAxis);
+                     const Code descriptor = MetaDataOf<T>() + "("_txt
+                        + endpoint(size, minAxis, "-1"_txt)
+                        + ", "_txt + endpoint(size, maxAxis, "1"_txt) + ")"_txt;
+
+                     typename T::PointTypeNotNormalized min {}, max {};
+                     if (minAxis < pointSize)
+                        min[minAxis] = E {-1};
+                     if (maxAxis < pointSize)
+                        max[maxAxis] = E {1};
+                     const T required {P {min}, P {max}};
+
+                     CHECK(descriptor.Parse() == required);
+                     CHECK(SerializeCode(required).Parse() == required);
+                  }
+               }
+            }
          }
       }
    }
 
    GIVEN("Nested descriptors") {
-      const Code descriptor = NameOf<T>() + "(Range4("_txt + NameOf<P>() + "(1, 2, 3, 4), "_txt + NameOf<P>() + "(5, 5, 5, 6)))"_txt;
+      const Code descriptor = NameOf<T>() + "(Range4(Vec4(1, 2, 3, 4), Vec4(5, 5, 5, 6)))"_code;
       const auto parsed = descriptor.Parse();
       Logger::Info(parsed, " == ", SerializeCode(T {P {1, 2, 3, 4}, P {5, 5, 5, 6}}));
 
@@ -814,6 +769,47 @@ TEST_CASE_TEMPLATE("Ranges", TestType, TRange<Vec1i64 >,
          REQUIRE(parsed == T {P {1, 2, 3, 4}, P {5, 5, 5, 6}});
       }
    }
+}
+
+TEST_CASE("Range equality in type-erased containers") {
+   const Range3 range {Vec3 {1, 2, 3}, Vec3 {4, 5, 6}};
+   const Range3 different {Vec3 {1, 2, 3}, Vec3 {4, 5, 7}};
+   CHECK(range != different);
+   const Many packed = range;
+   CHECK(packed == range);
+   CHECK(packed != different);
+}
+
+TEST_CASE("Range inequality detects one differing lane or an incompatible vector size") {
+   const Range2d range {Vec2d {1, 1}, Vec2d {1, 2}};
+   const Vec4d equal {1, 1, 1, 2};
+   const Vec4d different {1, 1, 1, 3};
+   const Vec2d prefix {1, 1};
+
+   CHECK(range != 1.0);
+   CHECK(1.0 != range);
+   CHECK_FALSE(Range2d {1.0} != 1.0);
+   CHECK(range != Range2f {Vec2f {1, 1}, Vec2f {1, 3}});
+   CHECK_FALSE(range != Range2f {Vec2f {1, 1}, Vec2f {1, 2}});
+
+   CHECK(range == equal);
+   CHECK_FALSE(range != equal);
+   CHECK(range != different);
+   CHECK(different != range);
+   CHECK(range != prefix);
+   CHECK(prefix != range);
+
+   const Vec4d unordered {1, 1, 1, ::std::numeric_limits<double>::quiet_NaN()};
+   CHECK_FALSE(range == unordered);
+   CHECK(range != unordered);
+}
+
+TEST_CASE("Range code preserves endpoint precision omitted from debug text") {
+   const Range2 range {Vec2 {0, Real(1.126)}, Vec2 {1, Real(2.567)}};
+   CHECK(static_cast<Annies::Text>(range) == "Range2(Vec2(0, ~1.13) : Vec2(1, ~2.57))"_txt);
+   const auto code = SerializeCode(range);
+   CHECK(code == "Range2(Vec2(0, 1.126), Vec2(1, 2.567))"_txt);
+   CHECK(code.Parse() == range);
 }
 
 TEST_CASE("Range constants") {
@@ -875,13 +871,13 @@ TEST_CASE("Range constants") {
          REQUIRE(descriptor.Parse() == T {Ranges::Ahead});
       }
 
-      WHEN("Using Ranges::Left") {
-         const Code descriptor = NameOf<T>() + "(Ranges::Left)"_code;
+      WHEN("Using Ranges::Leftside") {
+         const Code descriptor = NameOf<T>() + "(Ranges::Leftside)"_code;
          REQUIRE(descriptor.Parse() == T {Ranges::Left});
       }
 
-      WHEN("Using Ranges::Right") {
-         const Code descriptor = NameOf<T>() + "(Ranges::Right)"_code;
+      WHEN("Using Ranges::Rightside") {
+         const Code descriptor = NameOf<T>() + "(Ranges::Rightside)"_code;
          REQUIRE(descriptor.Parse() == T {Ranges::Right});
       }
    }

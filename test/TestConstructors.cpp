@@ -9,7 +9,8 @@
 #include <Langulus/Math/Vector.hpp>
 
 
-TEST_CASE_TEMPLATE("Vector static creation from code", TestType, Vec1, Vec2, Vec3, Vec4
+TEST_CASE_TEMPLATE("Vector static creation from code", TestType, 
+   Vec1, Vec2, Vec3, Vec4
 ) {
    MemoryState memoryState;
 

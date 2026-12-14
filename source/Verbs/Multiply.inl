@@ -11,6 +11,7 @@
 #include <Langulus/Numbers/Infinity.hpp>
 #include <Langulus/TMany.hpp>
 #include <concepts>
+#include <limits>
 
 #if 0
    #define VERBOSE_MUL(...) Logger::Verbose(__VA_ARGS__)
@@ -42,6 +43,8 @@ namespace Langulus::CTTI
       static bool Default(LHS& lhs, CT::Executable auto& verb) {
          auto const mass = static_cast<LHS>(verb.GetMass());
          Many const rhs  = verb.GetRHS();
+         if (rhs.IsEmpty())
+            return Default(static_cast<LHS const&>(lhs), verb);
          if (rhs.template IsSame<LHS>()) {
             // Easy path - types are the same                           
             auto& rhs_typed = reinterpret_cast<TMany<LHS> const&>(rhs);
@@ -64,6 +67,17 @@ namespace Langulus::CTTI
       static bool Default(LHS const& lhs, CT::Executable auto& verb) {
          auto const mass = static_cast<LHS>(verb.GetMass());
          Many const rhs  = verb.GetRHS();
+         if (rhs.IsEmpty()) {
+            if (verb.IsMissing())
+               return false;
+            if (mass < 0)
+               verb << LHS {1} / (lhs * mass);
+            else if (mass != 1)
+               verb << lhs * mass;
+            else verb << lhs;
+            return true;
+         }
+
          auto result = lhs;
          if (rhs.template IsSame<LHS>()) {
             // Easy path - types are the same                           
@@ -82,31 +96,6 @@ namespace Langulus::CTTI
             verb << result;
             return true;
          }
-      }
-
-      /// Unary version just imagines there's a 1 on the left of each         
-      /// individual element. The order is preserved.                         
-      ///   @note if unary version is reached, this means verb argument has   
-      ///      already been checked and guarantees to contain at least one    
-      ///      element of type LHS! We can safely use reinterpret_cast here!  
-      static bool Default(CT::Executable auto& verb) {
-         auto const mass = static_cast<LHS>(verb.GetMass());
-         Many const rhs  = verb.GetRHS();
-         if (mass < 0) {
-            auto& rhs_typed = reinterpret_cast<TMany<LHS> const&>(rhs);
-            TMany<LHS> result; result.Reserve(rhs_typed.GetCount());
-            for (LHS const& i : rhs_typed)
-               result << LHS{1} / (i * mass);
-            verb << Abandon(result);
-         }
-         else if (mass != 1) {
-            auto& rhs_typed = reinterpret_cast<TMany<LHS> const&>(rhs);
-            TMany<LHS> result; result.Reserve(rhs_typed.GetCount());
-            for (LHS const& i : rhs_typed)
-               result << i * mass;
-            verb << Abandon(result);
-         }
-         return true;//TODO note that returning true without pushing anything to output means context IS output (i.e. nothing changed). this needs to be taken care outside of this, applies to many verbs!
       }
 
    private:
@@ -132,21 +121,17 @@ namespace Langulus::CTTI
       using Can = Verbs::Multiply;
 
       /// Infinity * or / anything = infinity                                 
-      static bool Default(Math::Infinity const&, CT::Executable auto&) {
-         return true;
-      }
-
-      /// Unary version can flip the sign of the infinity                     
-      static bool Default(CT::Executable auto& verb) {
-         if (verb.GetMass() >= 0)
-            return true;
-
-         Many const rhs  = verb.GetRHS();
-         auto& rhs_typed = reinterpret_cast<TMany<Math::Infinity> const&>(rhs);
-         TMany<Math::Infinity> result; result.Reserve(rhs_typed.GetCount());
-         for (Math::Infinity const& i : rhs_typed)
-            result << Math::Infinity {-i.mOrder};
-         verb << Abandon(result);
+      static bool Default(Math::Infinity const& lhs, CT::Executable auto& verb) {
+         if (verb.GetRHS().IsEmpty()) {
+            if (verb.IsMissing())
+               return false;
+            if (verb.GetMass() < 0) {
+               if (lhs.mOrder == ::std::numeric_limits<int>::min())
+                  return false;
+               verb << Math::Infinity {-lhs.mOrder};
+            }
+            else verb << lhs;
+         }
          return true;
       }
    };

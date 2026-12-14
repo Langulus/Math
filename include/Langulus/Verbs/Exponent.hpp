@@ -14,7 +14,8 @@
 /// Performs exponentiation or root                                           
 ///                                                                           
 LANGULUS_DEFINE_OPERATOR(Exponent, Root, "^", "^-", 6,
-   "Performs exponentiation or root"
+   "Performs exponentiation or root",
+   float, double, long double
 );
 
 

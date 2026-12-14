@@ -8,10 +8,20 @@
 #pragma once
 #include "TColor.hpp"
 #include <Langulus/CT/Akin.hpp>
+#include <algorithm>
 
 
 namespace Langulus::Math
 {
+   TEMPLATE() template<class T1, class...TN>
+   constexpr void TColor<T>::SetFromReal(T1&& t1, TN&&...tn) noexcept {
+      using Input = Decay<DeextAll<T1>>;
+      const TVector<Input, ExtentOf<T>> values {LglsFwd(t1), LglsFwd(tn)...};
+      for (size_t i = 0; i < ExtentOf<T>; ++i)
+         all[i] = static_cast<ScalarType>(
+            ::std::clamp(values.all[i], Input {0}, Input {1}) * Input {255});
+   }
+
    /// A default color is always opaque white                                 
    TEMPLATE() LANGULUS(INLINED)
    constexpr TColor<T>::TColor() noexcept
@@ -28,17 +38,17 @@ namespace Langulus::Math
    TEMPLATE() template<class T1>
    requires ::std::constructible_from<T, T1> LANGULUS(INLINED)
    constexpr TColor<T>::TColor(T1&& t1) noexcept {
-      using ALT_T = TypeOf<T1>;
+      using ALT_T = DeextAll<T1>;
       if constexpr (T::IsReal and CT::Integer<ALT_T>) {
          // Make sure we normalize color if initializing a color made   
          // of real numbers with integers                               
          T::operator = (T {Math::Positive(t1)});
-         *this /= ScalarType {255};
+         SIMD::Divide(all, ScalarType {255}, all);
       }
       else if constexpr (not T::IsReal and CT::Real<ALT_T>) {
          // Make sure we scale up color if initializing a color made    
          // of integers with reals                                      
-         SIMD::Multiply<true>(DeintCast(t1), ALT_T {255}, all);
+         SetFromReal(LglsFwd(t1));
       }
       else T::operator = (T {LglsFwd(t1)});
 
@@ -59,19 +69,16 @@ namespace Langulus::Math
    TEMPLATE() template<class T1, class...TN>
    requires ::std::constructible_from<T, T1, TN...> LANGULUS(INLINED)
    constexpr TColor<T>::TColor(T1&& t1, TN&&...tn) noexcept {
-      if constexpr (T::IsReal and CT::Integer<TypeOf<T1>>) {
+      if constexpr (T::IsReal and CT::Integer<DeextAll<T1>>) {
          // If we're initializing real color using integers,            
          // we have to divide by 255 and saturate (TODO)                
          T::operator = (T {Math::Positive(t1), Math::Positive(tn)...});
-         *this /= ScalarType {255};
+         SIMD::Divide(all, ScalarType {255}, all);
       }
-      else if constexpr (not T::IsReal and CT::Real<TypeOf<T1>>) {
+      else if constexpr (not T::IsReal and CT::Real<DeextAll<T1>>) {
          // If we're initializing integer color using reals,            
          // we have to multiply by 255 and saturate                     
-         T::operator = (T {
-            SIMD::Multiply<true>(Math::Positive(t1), T1 {255}),
-            SIMD::Multiply<true>(Math::Positive(tn), TN {255})...
-         });
+         SetFromReal(LglsFwd(t1), LglsFwd(tn)...);
       }
       else T::operator = (T {Math::Positive(t1), Math::Positive(tn)...});
 
@@ -85,7 +92,19 @@ namespace Langulus::Math
    ///   @param describe - the descriptor to scan                             
    TEMPLATE()
    TColor<T>::TColor(Describe&& describe) {
-      LglsAssumeUser(*describe, "Empty descriptor for TVector");
+      LglsAssumeUser(*describe, "Empty descriptor for TColor");
+
+      const bool foundVector = ForEachOr(Types<Vec1, Vec2, Vec3, Vec4, RGBA> {}, [&]<class V> {
+         return describe->ForEachDeep([&](V const& vector) {
+            if constexpr (ExtentOf<V> == 1)
+               *this = TColor {vector.all[0]};
+            else
+               *this = TColor {vector};
+            return Loop::Break;
+         }).count != 0;
+      });
+      if (foundVector)
+         return;
 
       // Attempt initializing without any conversion                    
       auto initialized = describe->ExtractData(all);
@@ -102,22 +121,19 @@ namespace Langulus::Math
          // Attempt converting from any other kinds of numbers          
          ForEachOr(Typelists::Arithmetic{}, [&]<class AS>{
             if constexpr (not Same<ScalarType, AS>) {
-               AS all_as[ExtentOf<T>];
+               AS all_as[ExtentOf<T>] {};
                initialized = describe->ExtractData(all_as);
                if (initialized) {
                   if constexpr (T::IsReal and CT::Integer<AS>) {
                      // If we're initializing real color using integers,
                      // we have to divide by 255 and saturate (TODO)    
                      SIMD::Convert<T::Default>(all_as, this->all);
-                     *this /= ScalarType {255};
+                     SIMD::Divide(all, ScalarType {255}, all);
                   }
                   else if constexpr (not T::IsReal and CT::Real<AS>) {
                      // If we're initializing integer color using reals,
                      // we have to multiply by 255 and saturate         
-                     SIMD::Multiply(all_as, AS {255}, all_as);
-                     SIMD::Min(all_as, ScalarType {255}, all_as);
-                     SIMD::Max(all_as, ScalarType {  0}, all_as);
-                     SIMD::Convert<T::Default>(all_as, this->all);
+                     SetFromReal(all_as);
                   }
                   else SIMD::Convert<T::Default>(all_as, this->all);
                }
@@ -127,27 +143,12 @@ namespace Langulus::Math
          });
       }
 
-      switch (initialized) {
-      case 0:
-         // Nothing was initialized. This is always an error in the     
-         // context of the descriptor-constructor. If descriptor was    
-         // empty, the default constructor would've been explicitly     
-         // called, instead of this one. This way we can differentiate  
-         // whether or not a vector object was successfully initialized.
-         LglsError("Bad TVector descriptor", 
-            ", nothing was initialized: ", *describe);
-      case 1:
-         // Only one provided element is handled as scalar constructor  
-         // Copy first element in array to the rest                     
-         for (; initialized < ExtentOf<T>; ++initialized)
-            all[initialized] = all[0];
-         break;
-      default:
-         // Initialize unavailable elements to the vector's default     
-         for (; initialized < ExtentOf<T>; ++initialized)
-            all[initialized] = T::Default;
-         break;
-      }
+      if (not initialized)
+         LglsError("Bad TColor descriptor, nothing was initialized: ", *describe);
+
+      const auto fill = initialized == 1 ? all[0] : T::Default;
+      for (size_t i = initialized; i < ExtentOf<T>; ++i)
+         all[i] = fill;
 
       // If alpha isn't initialized, make sure color is opaque          
       if (initialized < 4)

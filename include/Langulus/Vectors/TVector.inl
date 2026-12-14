@@ -139,6 +139,20 @@ namespace Langulus::Math
    TME()::TVector(Describe&& describe) {
       LglsAssumeUser(describe, "Empty descriptor for TVector");
 
+      const bool foundVector = ForEachOr(Types<Vec1, Vec2, Vec3, Vec4> {}, [&]<class V> {
+         return describe->ForEachDeep([&](V const& vector) {
+            SIMD::Convert<DEFAULT>(vector.all, all);
+            if constexpr (ExtentOf<V> == 1) {
+               // SIMD treats a single lane as a scalar and broadcasts it.
+               for (size_t i = 1; i < S; ++i)
+                  all[i] = Default;
+            }
+            return Loop::Break;
+         }).count != 0;
+      });
+      if (foundVector)
+         return;
+
       // Attempt initializing without any conversion                    
       auto initialized = describe->ExtractData(all);
       if (not initialized) {
@@ -150,7 +164,7 @@ namespace Langulus::Math
          // Attempt converting from any other kinds of numbers          
          ForEachOr(Typelists::Arithmetic{}, [&]<class AS>{
             if constexpr (not Same<T, AS>) {
-               AS all_as[S];
+               AS all_as[S] {};
                initialized = describe->ExtractData(all_as);
                if (initialized)
                   SIMD::Convert<DEFAULT>(all_as, this->all);
@@ -215,10 +229,8 @@ namespace Langulus::Math
    }*/
 
 #ifdef LANGULUS_TEXT_INCLUDED
-   /// Write the body of the vector (reused in vector specializations)     
-   ///   @return the resulting body                                        
-   TEMPLATE() template<class SELF>
-   TME()::operator Annies::Text (this SELF const& self) {
+   TEMPLATE() template<bool COMPACT, class SELF>
+   Annies::Text TME()::SerializeComponents(SELF const& self) {
       Annies::Text result;
       constexpr bool SCOPED = S > 1 or not Same<TVector, SELF>;
       if constexpr (SCOPED) {
@@ -231,12 +243,20 @@ namespace Langulus::Math
          if (not first)
             result += Serial::And.Token;
          first = false;
-         result += v;
+         if constexpr (CT::BuiltinNumber<T> and CT::Real<T>)
+            result += Annies::Text::FromNumber(v, COMPACT ? 2 : 0);
+         else
+            result += v;
       }
 
       if constexpr (SCOPED)
          result += Serial::CloseScope.Token;
       return result;
+   }
+
+   TEMPLATE() template<class SELF>
+   TME()::operator Annies::Text (this SELF const& self) {
+      return SerializeComponents<true>(self);
    }
 #endif
 
@@ -245,7 +265,7 @@ namespace Langulus::Math
    ///   @return the resulting body                                        
    TEMPLATE() template<class SELF>
    TME()::operator Flow::Code (this SELF const& self) {
-      return self.operator Annies::Text();
+      return SerializeComponents<false>(self);
    }
 #endif
 

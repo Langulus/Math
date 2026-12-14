@@ -136,6 +136,9 @@ namespace Langulus::Math
          }
       }
 
+      template<class T1, class...TN>
+      constexpr void SetFromReal(T1&&, TN&&...) noexcept;
+
    public:
       using CTTI_Named     = Yes<GenerateToken()>;
       using CTTI_Bases     = Types<ColorOfSize<ExtentOf<T>>, ColorOfType<ScalarType>, T>;
@@ -156,6 +159,10 @@ namespace Langulus::Math
 
       using T::Get;
       using T::operator =;
+
+      constexpr bool operator == (TColor const& rhs) const noexcept {
+         return SIMD::Equals(all, rhs.all);
+      }
 
       template<CT::Number ALTT, CT::Dimension D>
       constexpr auto operator = (const TColorComponent<ALTT, D>&) noexcept -> TColor&;

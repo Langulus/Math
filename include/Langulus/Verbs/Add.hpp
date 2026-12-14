@@ -14,7 +14,8 @@
 /// Performs arithmetic addition or subtraction                               
 ///                                                                           
 LANGULUS_DEFINE_OPERATOR(Add, Subtract, " + ", " - ", 4,
-   "Performs arithmetic addition or subtraction"
+   "Performs arithmetic addition or subtraction",
+   int, long, long long, float, double, long double
 );
 
 /*namespace Langulus::Verbs

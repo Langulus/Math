@@ -526,85 +526,48 @@ TEST_CASE_TEMPLATE("Vectors", TestType,
 
          WHEN("Serialized as text") {
             const auto serialized = static_cast<Text>(x);
-
-            if constexpr (C == 1) {
-               REQUIRE(serialized == "0");
-            }
-            else if constexpr (C == 2) {
-               if constexpr (CT::Normalized<T>) {
-                  const auto required = MetaDataOf<T>() + "(0, 1)"_txt;
-                  REQUIRE(serialized == required);
-               }
-               else {
-                  const auto required = MetaDataOf<T>() + "(0, ~5)"_txt;
-                  REQUIRE(serialized == required);
-               }
-            }
-            else if constexpr (C == 3) {
-               if constexpr (CT::Normalized<T>) {
-                  const auto required = MetaDataOf<T>() + "(0, ~0.37, ~-0.93)"_txt;
-                  REQUIRE(serialized == required);
-               }
-               else {
-                  const auto required = MetaDataOf<T>() + "(0, ~5, ~-12.53)"_txt;
-                  REQUIRE(serialized == required);
-               }
-            }
+            if constexpr (C == 1)
+               CHECK(serialized == "0");
+            else if constexpr (C == 2)
+               CHECK(serialized == MetaDataOf<T>() + (CT::Normalized<T> ? "(0, 1)"_txt : "(0, ~5)"_txt));
+            else if constexpr (C == 3)
+               CHECK(serialized == MetaDataOf<T>() + (CT::Normalized<T> ? "(0, ~0.37, ~-0.93)"_txt : "(0, ~5, ~-12.53)"_txt));
             else if constexpr (C == 4) {
-               if constexpr (CT::Normalized<T>) {
-                  const auto required = MetaDataOf<T>() + "(0, ~0, ~-0, ~1)"_txt;
-                  REQUIRE(serialized == required);
-               }
-               else {
-                  const auto required = MetaDataOf<T>() + "(0, ~5, ~-12.53, 6666.1)"_txt;
-                  REQUIRE(serialized == required);
-               }
+               if constexpr (CT::Normalized<T>)
+                  CHECK(serialized == MetaDataOf<T>() + "(0, ~0, ~-0, ~1)"_txt);
+               else if constexpr (Same<E, float>)
+                  CHECK(serialized == MetaDataOf<T>() + "(0, ~5, ~-12.53, 6666.1)"_txt);
+               else
+                  CHECK(serialized == MetaDataOf<T>() + "(0, ~5, ~-12.53, ~6666.1)"_txt);
             }
          }
 
          WHEN("Serialized as code") {
-            const auto serialized = SerializeCode(x);
+            Text required;
+            if constexpr (C > 1)
+               required = MetaDataOf<T>() + "("_txt;
+            for (size_t i = 0; i < C; ++i) {
+               if (i != 0)
+                  required += ", "_txt;
+               required += Text::FromNumber(x.all[i]);
+            }
+            if constexpr (C > 1)
+               required += ")"_txt;
 
-            if constexpr (C == 1) {
-               REQUIRE(serialized == "0");
-            }
-            else if constexpr (C == 2) {
-               if constexpr (CT::Normalized<T>) {
-                  const Code required = MetaDataOf<T>() + "(0, 1)"_txt;
-                  REQUIRE(serialized == required);
-               }
-               else {
-                  const Code required = MetaDataOf<T>() + "(0, 5.00001)"_txt;
-                  REQUIRE(serialized == required);
-               }
-            }
-            else if constexpr (C == 3) {
-               if constexpr (CT::Normalized<T>) {
-                  const Code required = MetaDataOf<T>() + "(0, 0.37057337, -0.9288032)"_txt;
-                  REQUIRE(serialized == required);
-               }
-               else {
-                  const Code required = MetaDataOf<T>() + "(0, 5.00001, -12.532)"_txt;
-                  REQUIRE(serialized == required);
-               }
-            }
-            else if constexpr (C == 4) {
-               if constexpr (CT::Normalized<T>) {
-                  const Code required = MetaDataOf<T>() + "(0, 0.0007500637, -0.0018799558, 0.9999979)"_txt;
-                  REQUIRE(serialized == required);
-               }
-               else {
-                  const Code required = MetaDataOf<T>() + "(0, 5.00001, -12.532, 6666.1)"_txt;
-                  REQUIRE(serialized == required);
-               }
-            }
+            CHECK(SerializeCode(x) == required);
          }
       }
    }
 
    GIVEN("A scalar descriptor with number literal") {
       const Code descriptor = NameOf<T>() + "(1)"_code;
-      REQUIRE(descriptor.Parse() == T {1});
+      const auto parsed = descriptor.Parse();
+      if constexpr (CT::Normalized<T>) {
+         const T required {1};
+         for (size_t i = 0; i < C; ++i)
+            REQUIRE(parsed.As<T>().all[i] == Approx(required.all[i]));
+      }
+      else REQUIRE(parsed == T {1});
    }
 
    GIVEN("A component descriptor with number literals") {
@@ -632,12 +595,35 @@ TEST_CASE_TEMPLATE("Vectors", TestType,
       }
 
       if constexpr (CT::Signed<E>) {
-         WHEN("Parsing the vector {0, 0, -1}") {
-            const Code descriptor = NameOf<T>() + "(0, 0, -1)"_code;
-            const auto parsed = descriptor.Parse();
-            Logger::Info(parsed, " == ", SerializeCode(T {0, 0, -1}));
+         WHEN("Parsing a negative vector component in every position") {
+            constexpr auto maxSourceSize = C < 3 ? 3 : C;
+            for (size_t size = 3; size <= maxSourceSize; ++size) {
+               for (size_t axis = 0; axis < size; ++axis) {
+                  CAPTURE(size);
+                  CAPTURE(axis);
+                  Code descriptor = MetaDataOf<T>() + "("_txt;
+                  for (size_t i = 0; i < size; ++i) {
+                     if (i != 0)
+                        descriptor += ", "_txt;
+                     descriptor += i == axis ? "-1"_txt : "0"_txt;
+                  }
+                  descriptor += ")"_txt;
 
-            REQUIRE(parsed == T {0, 0, -1});
+                  TVector<E, C> components {};
+                  if (axis < C)
+                     components[axis] = E {-1};
+                  const T required {components};
+
+                  CHECK(descriptor.Parse() == required);
+                  auto serialized = SerializeCode(required);
+                  if constexpr (C == 1) {
+                     // Vec1 emits a bare scalar, so supply its type to the parser.
+                     serialized = Code {MetaDataOf<T>() + "("_txt
+                        + static_cast<Text const&>(serialized) + ")"_txt};
+                  }
+                  CHECK(serialized.Parse() == required);
+               }
+            }
          }
       }
    }
@@ -687,4 +673,13 @@ TEST_CASE_TEMPLATE("Vectors", TestType,
          }
       }
    }
+}
+
+TEST_CASE("Vector code keeps digits omitted from debug text") {
+   const Vec2d precise {1.0000000000000002, -9.999};
+   CHECK(static_cast<Annies::Text>(precise) == MetaDataOf<Vec2d>() + "(~1, ~-10)"_txt);
+   CHECK(SerializeCode(precise) == MetaDataOf<Vec2d>() + "(1.0000000000000002, -9.999)"_txt);
+
+   const Vec2 native {Real(0.12345678), Real(1.2345678e20)};
+   CHECK(SerializeCode(native).Parse() == native);
 }

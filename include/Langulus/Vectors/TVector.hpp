@@ -736,13 +736,16 @@ namespace Langulus::Math
       constexpr auto end()   const noexcept -> T const*;
       constexpr auto last()  const noexcept -> T const*;
 
-      /// Write the body of the vector (reused in vector specializations)     
-      ///   @return the resulting body                                        
+   private:
+      template<bool COMPACT, class SELF>
+      static Annies::Text SerializeComponents(SELF const& self);
+
+   public:
+      /// Compact display for logging and debugging.
       template<class SELF>
       explicit operator Annies::Text (this SELF const& self);
 
-      /// Write the body of the vector (reused in vector specializations)     
-      ///   @return the resulting body                                        
+      /// Code serialization preserves component precision.
       template<class SELF>
       explicit operator Flow::Code (this SELF const& self);
    };

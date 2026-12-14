@@ -10,7 +10,9 @@
 #include <Langulus/Verbs/Add.hpp>
 #include <Langulus/Numbers/Infinity.hpp>
 #include <Langulus/TMany.hpp>
+#include <cmath>
 #include <concepts>
+#include <limits>
 
 #if 0
    #define VERBOSE_ADD(...) Logger::Verbose(__VA_ARGS__)
@@ -60,11 +62,14 @@ namespace Langulus::CTTI
       static bool Default(LHS& lhs, CT::Executable auto& verb) {
          auto const mass = verb.GetMass();
          Many const rhs  = verb.GetRHS();
+         if (rhs.IsEmpty())
+            return Default(static_cast<LHS const&>(lhs), verb);
          if (rhs.template IsSame<LHS>()) {
             // Easy path - types are the same                           
             auto& rhs_typed = reinterpret_cast<TMany<LHS> const&>(rhs);
             for (LHS const& i : rhs_typed)
                lhs += i * mass;
+            verb << lhs;
             return true;
          }
          else {
@@ -75,6 +80,7 @@ namespace Langulus::CTTI
 
             for (LHS const& i : converted)
                lhs += i * mass;
+            verb << lhs;
             return true;
          }
       }
@@ -84,6 +90,31 @@ namespace Langulus::CTTI
       static bool Default(LHS const& lhs, CT::Executable auto& verb) {
          auto const mass = verb.GetMass();
          Many const rhs  = verb.GetRHS();
+         if (rhs.IsEmpty()) {
+            if (verb.IsMissing())
+               return false;
+            if (mass == 1) {
+               verb << lhs;
+               return true;
+            }
+            if constexpr (CT::BuiltinNumber<LHS> and CT::Integer<LHS>) {
+               if (mass == -1) {
+                  if (lhs == ::std::numeric_limits<LHS>::min())
+                     return false;
+                  verb << static_cast<LHS>(-lhs);
+               }
+               else {
+                  const auto scaled = static_cast<long double>(lhs) * mass;
+                  const auto limit = ::std::ldexp(1.0L, ::std::numeric_limits<LHS>::digits);
+                  if (not ::std::isfinite(scaled) or scaled < -limit or scaled >= limit)
+                     return false;
+                  verb << static_cast<LHS>(scaled);
+               }
+            }
+            else verb << static_cast<LHS>(lhs * mass);
+            return true;
+         }
+
          auto result = lhs;
          if (rhs.template IsSame<LHS>()) {
             // Easy path - types are the same                           
@@ -108,21 +139,6 @@ namespace Langulus::CTTI
          }
       } 
 
-      /// Unary version just imagines there's a zero on the left of each      
-      /// individual element. The order is preserved.                         
-      ///   @note if unary version is reached, this means verb argument has   
-      ///      already been checked and guarantees to contain at least one    
-      ///      element of type LHS! We can safely use reinterpret_cast here!  
-      static bool Default(CT::Executable auto& verb) {
-         auto const mass = verb.GetMass();
-         Many const rhs  = verb.GetRHS();
-         auto& rhs_typed = reinterpret_cast<TMany<LHS> const&>(rhs);
-         TMany<LHS> result; result.Reserve(rhs_typed.GetCount());
-         for (LHS const& i : rhs_typed)
-            result << i * mass;
-         verb << Abandon(result);
-         return true;
-      }
    };
 
    /// Addition/subtraction of infinities                                     
@@ -130,21 +146,17 @@ namespace Langulus::CTTI
       using Can = Verbs::Add;
 
       /// Infinity +/- anything = infinity                                    
-      static bool Default(Math::Infinity const&, CT::Executable auto&) {
-         return true;
-      }
-
-      /// Unary version can flip the sign of the infinity                     
-      static bool Default(CT::Executable auto& verb) {
-         if (verb.GetMass() >= 0)
-            return true;
-
-         Many const rhs  = verb.GetRHS();
-         auto& rhs_typed = reinterpret_cast<TMany<Math::Infinity> const&>(rhs);
-         TMany<Math::Infinity> result; result.Reserve(rhs_typed.GetCount());
-         for (Math::Infinity const& i : rhs_typed)
-            result << Math::Infinity {-i.mOrder};
-         verb << Abandon(result);
+      static bool Default(Math::Infinity const& lhs, CT::Executable auto& verb) {
+         if (verb.GetRHS().IsEmpty()) {
+            if (verb.IsMissing())
+               return false;
+            if (verb.GetMass() < 0) {
+               if (lhs.mOrder == ::std::numeric_limits<int>::min())
+                  return false;
+               verb << Math::Infinity {-lhs.mOrder};
+            }
+            else verb << lhs;
+         }
          return true;
       }
    };
