@@ -16,15 +16,8 @@ if (PROJECT_IS_TOP_LEVEL OR NOT LANGULUS)
 endif()
 
 # Build and install Math library												
-add_langulus_library(LangulusMath
-   SOURCES  $<TARGET_OBJECTS:LangulusLogger>
-            $<TARGET_OBJECTS:LangulusRTTI>
-            $<TARGET_OBJECTS:LangulusFractalloc>
-            $<TARGET_OBJECTS:LangulusPercist>
-            $<TARGET_OBJECTS:LangulusSIMD>
-            $<TARGET_OBJECTS:LangulusAnnies>
-            $<TARGET_OBJECTS:LangulusFlow>
-            source/Colors/TColor.cpp
+add_langulus_component(LangulusMath
+   SOURCES  source/Colors/TColor.cpp
             source/Numbers/TAngle.cpp
             source/Numbers/TNumber.cpp
             source/Primitives/Primitive.cpp
@@ -32,19 +25,8 @@ add_langulus_library(LangulusMath
             source/Vectors/TNormal.cpp
             source/Vectors/TVector.cpp
             source/Export.cpp
-)
-
-target_include_directories(LangulusMath 
-   PUBLIC	include
-)
-
-target_link_libraries(LangulusMath
-   PUBLIC   LangulusSIMD
-            LangulusFlow
-)
-
-target_compile_definitions(LangulusMath
-   PRIVATE  LANGULUS_EXPORT_ALL
+   INCLUDE_DIRECTORIES include
+   COMPONENTS LangulusSIMD LangulusFlow
 )
 
 if(LANGULUS_OPTION_TESTING)
