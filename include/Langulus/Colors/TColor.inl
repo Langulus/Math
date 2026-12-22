@@ -128,7 +128,7 @@ namespace Langulus::Math
                      // If we're initializing real color using integers,
                      // we have to divide by 255 and saturate (TODO)    
                      SIMD::Convert<T::Default>(all_as, this->all);
-                     SIMD::Divide(all, ScalarType {255}, all);
+                     SIMD::Divide(this->all, ScalarType {255}, this->all);
                   }
                   else if constexpr (not T::IsReal and CT::Real<AS>) {
                      // If we're initializing integer color using reals,

@@ -141,11 +141,11 @@ namespace Langulus::Math
 
       const bool foundVector = ForEachOr(Types<Vec1, Vec2, Vec3, Vec4> {}, [&]<class V> {
          return describe->ForEachDeep([&](V const& vector) {
-            SIMD::Convert<DEFAULT>(vector.all, all);
+            SIMD::Convert<DEFAULT>(vector.all, this->all);
             if constexpr (ExtentOf<V> == 1) {
                // SIMD treats a single lane as a scalar and broadcasts it.
                for (size_t i = 1; i < S; ++i)
-                  all[i] = Default;
+                  this->all[i] = Default;
             }
             return Loop::Break;
          }).count != 0;
