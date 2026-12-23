@@ -191,7 +191,9 @@ namespace Langulus::Math
       }
 
    public:
-      constexpr TRange() noexcept = default;
+      //WORKAROUND GCC doesn't respect deleted union element default constructor 
+      //WORKAROUND so we have to explicitly constrain it                         
+      constexpr TRange() noexcept requires CT::Defaultable<PointType> = default;
       constexpr TRange(TRange const&) noexcept;
       constexpr TRange(CT::Vector auto const&) noexcept;
       constexpr TRange(CT::Vector auto const&, CT::Vector auto const&) noexcept;
