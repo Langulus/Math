@@ -20,6 +20,12 @@
 #include <Langulus/Annies/Functional/Convert.hpp>
 #include <Langulus/Annies/Functional/Insert.hpp>
 
+namespace Langulus::RTTI
+{
+   template LANGULUS_EXPORT() DefinitionVerb const* DefinitionVerb::Reflect<Verbs::Add>(bool);
+   template LANGULUS_EXPORT() DefinitionVerb const* DefinitionVerb::Reflect<Verbs::Exponent>(bool);
+}
+
 namespace Langulus::Math
 {
    using RTTI::MetaVerb;
@@ -65,8 +71,9 @@ namespace Langulus::Math
 
    /// Register verbs                                                         
    void RegisterVerbs() {
-      (void) MetaVerbOf<Verbs::Exponent>();
+      // Register Multiply's built-in extensions before reflecting numeric operands.
       (void) MetaVerbOf<Verbs::Multiply>();
+      (void) MetaVerbOf<Verbs::Exponent>();
       (void) MetaVerbOf<Verbs::Modulate>();
       (void) MetaVerbOf<Verbs::Randomize>();
       (void) MetaVerbOf<Verbs::Add>();

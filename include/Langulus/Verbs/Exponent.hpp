@@ -18,6 +18,11 @@ LANGULUS_DEFINE_OPERATOR(Exponent, Root, "^", "^-", 6,
    float, double, long double
 );
 
+namespace Langulus::RTTI
+{
+   // Math instantiates reflection where the arithmetic abilities are visible.
+   extern template DefinitionVerb const* DefinitionVerb::Reflect<Verbs::Exponent>(bool);
+}
 
 /*namespace Langulus::Verbs
 {

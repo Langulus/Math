@@ -18,6 +18,12 @@ LANGULUS_DEFINE_OPERATOR(Add, Subtract, " + ", " - ", 4,
    int, long, long long, float, double, long double
 );
 
+namespace Langulus::RTTI
+{
+   // Math instantiates reflection where the arithmetic abilities are visible.
+   extern template DefinitionVerb const* DefinitionVerb::Reflect<Verbs::Add>(bool);
+}
+
 /*namespace Langulus::Verbs
 {
    using namespace Flow;
