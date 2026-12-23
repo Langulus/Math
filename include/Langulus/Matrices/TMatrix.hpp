@@ -311,7 +311,7 @@ namespace Langulus::Math
 
    ///                                                                        
    /// MARK: Operations                                                       
-   constexpr auto operator * (CT::Matrix auto const&, CT::Matrix auto const&) noexcept;
+   /*constexpr auto operator * (CT::Matrix auto const&, CT::Matrix auto const&) noexcept;
    constexpr auto operator + (CT::Matrix auto const&, CT::Matrix auto const&) noexcept;
    constexpr auto operator - (CT::Matrix auto const&, CT::Matrix auto const&) noexcept;
 
@@ -356,7 +356,7 @@ namespace Langulus::Math
    /// MARK: Comparison                                                       
    constexpr auto operator == (CT::Matrix auto const&, CT::Matrix auto const&) noexcept;
    constexpr auto operator == (CT::Matrix auto const&, CT::Scalar auto const&) noexcept;
-   constexpr auto operator == (CT::Scalar auto const&, CT::Matrix auto const&) noexcept;
+   constexpr auto operator == (CT::Scalar auto const&, CT::Matrix auto const&) noexcept;*/
 }
 
 #include "TMatrix.inl"
